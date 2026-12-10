@@ -1,6 +1,4 @@
-> This fork publishes `@winterhuan/oh-story-dsh`. Install from `packages/dsh-plugin` at the fixed source tag below; maintainers run `pnpm build` and commit the output with the source. Original upstream: [zenstory-ai/oh-story-dsh](https://github.com/zenstory-ai/oh-story-dsh).
-
-<!-- Last synced with README.md: 2026-11-25 -->
+<!-- Last synced with README.md: 2026-11-22 -->
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/zenstory-ai/zenstory/main/apps/web/public/brand/zenstory-ai-mark.svg" alt="ZenStory AI" width="76" height="76">
@@ -26,7 +24,7 @@
 
 <p align="center">
   <a href="https://github.com/zenstory-ai/oh-story-dsh/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/zenstory-ai/oh-story-dsh?style=flat-square&color=22D3EE&logo=github&logoColor=white&label=Stars"></a>
-  <img alt="Version 0.1.32" src="https://img.shields.io/badge/version-0.1.32-081431?style=flat-square">
+  <a href="https://github.com/winterhuan/oh-story-dsh/blob/main/CHANGELOG.md/latest"><img alt="Release" src="https://img.shields.io/github/v/release/zenstory-ai/oh-story-dsh?style=flat-square&color=081431&label=Release"></a>
   <img alt="Workbenches 4" src="https://img.shields.io/badge/Workbenches-4-081431?style=flat-square">
   <a href="./LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/License-MIT-1F6FEB?style=flat-square"></a>
 </p>
@@ -37,12 +35,12 @@
 
 | Workbench | Bundled skill suite (pinned per release) | Main entry points |
 | --- | --- | --- |
-| **Novel** | [Oh Story 0.11.0](https://github.com/zenstory-ai/oh-story-claudecode/releases/tag/v0.11.0) · 13 Skills · 7 Roles | `/story`, `/story-long-write`, `/story-review`, `/story-publish` |
-| **Short drama** | [Drama Skills 0.13.0](https://github.com/zenstory-ai/drama-skills/releases/tag/v0.13.0) · 12 Skills | `/short-drama`, `/short-drama-write`, `/short-drama-storyboard`, `/short-drama-edit` |
+| **Novel** | [Oh Story 0.13.2](https://github.com/zenstory-ai/oh-story-claudecode/releases/tag/v0.13.2) · 13 Skills · 7 Roles | `/story`, `/story-long-write`, `/story-review`, `/story-publish` |
+| **Short drama** | [Drama Skills 0.14.0](https://github.com/zenstory-ai/drama-skills/releases/tag/v0.14.0) · 12 Skills | `/short-drama`, `/short-drama-write`, `/short-drama-storyboard`, `/short-drama-edit` |
 | **Interactive game** | [NovelToGame 0.9.0](https://github.com/zenstory-ai/novel-to-game/releases/tag/v0.9.0) · 5 Skills | `/novel-to-game quick`, `/game-build`, `/game-qa` |
-| **Video recap** | [video-recap-skills 0.8.0](https://github.com/zenstory-ai/video-recap-skills/releases/tag/v0.8.0) · 2 Skills | `/video-recap`, `/video-reference` |
+| **Video recap** | [video-recap-skills 0.9.0](https://github.com/zenstory-ai/video-recap-skills/releases/tag/v0.9.0) · 2 Skills | `/video-recap`, `/video-reference` |
 
-> Current version: **v0.1.32**, paired by default with DeepSeek Harness `0.2.2-rc.5` (Node.js 24.9+) and also compatible with `0.2.1-rc.5`, `0.2.0-rc.2`, and `0.2.2-rc.1`. See [CHANGELOG.md](CHANGELOG.md), the [plugin market](https://winterhuan.github.io/dsh-creative/index.json), and [Upgrading](#what-do-i-do-after-upgrading) for version and migration notes.
+> Latest release: **v0.1.32**, paired by default with DeepSeek Harness `0.2.2-rc.5` (Node.js 24.9+) and also compatible with `0.2.3-alpha.4`. See [CHANGELOG.md](CHANGELOG.md) and [Upgrading](#what-do-i-do-after-upgrading) for release and migration notes.
 
 ## Installation
 
@@ -55,7 +53,7 @@ npx -y @deepseek-ai/dsh@0.2.2-rc.5 web
 
 Keep the terminal open; if the browser does not launch automatically, open the full `http://127.0.0.1:3080/?token=...` URL printed in the terminal (first-time login uses the `token` query parameter). Add a provider and API key under **Settings → Models** or export `DEEPSEEK_API_KEY` before launching; to browse local projects without an API key, click **Configure later** in the first-run guide.
 
-Use the **same DSH version** for both `plugin add` and `web` (`>=0.2.0-rc.2 <0.2.1-0`, `>=0.2.1-alpha.1 <0.2.2-0`, and `>=0.2.2-alpha.2 <0.2.3-0` are supported; update both commands together if you run `0.2.1-rc.5` or `0.2.0-rc.2`).
+Use the **same DSH version** for both `plugin add` and `web` (`>=0.2.2-rc.5 <0.2.3-0` and `>=0.2.3-alpha.3 <0.2.4-0` are supported; update both commands together if you run `0.2.3-alpha.4`. For older DSH `<0.2.2-rc.5`, pin `@winterhuan/oh-story-dsh@0.1.28` or upgrade DSH).
 
 <details>
 <summary>Configure short-drama media APIs (images / video / speech / music)</summary>
@@ -83,7 +81,7 @@ npx -y @deepseek-ai/dsh@0.2.2-rc.5 web
 <details>
 <summary>Local dependencies for the video-recap workbench (Python / ffmpeg)</summary>
 
-Video Recap 0.8.0 is local-first and only requires **Python 3.10+** and **ffmpeg / ffprobe** on `PATH` (for example `sudo apt install ffmpeg` on Debian/Ubuntu). For optional cloud ASR or TTS, export `ASR_API_URL` / `ASR_API_KEY`, `FISH_API_KEY` (or `FISH_AUDIO_API_KEY`), `OPENAI_API_KEY`, or self-hosted `INDEX_TTS_ENDPOINT`. When `ffmpeg` includes `libass`, subtitles are burned into the video.
+Video Recap 0.9.0 is local-first and only requires **Python 3.10+** and **ffmpeg / ffprobe** on `PATH` (for example `sudo apt install ffmpeg` on Debian/Ubuntu). For optional cloud ASR or TTS, export `ASR_API_URL` / `ASR_API_KEY`, `FISH_API_KEY` (or `FISH_AUDIO_API_KEY`), `OPENAI_API_KEY`, or self-hosted `INDEX_TTS_ENDPOINT`. When `ffmpeg` includes `libass`, subtitles are burned into the video.
 
 </details>
 
@@ -151,13 +149,14 @@ Built around `video-recaps/<project>/` with **Preview / Creative canvas / Docume
 
 - **Plain files first**: every view reads Markdown, JSON, and media files straight from your workspace with no hidden database — editing a file updates the project directly.
 - **Confirmation before paid calls**: short-drama media jobs show preflight checks and parameters in Chat and wait for your approval before calling external APIs.
+- **Out of the way for coding**: workbenches open only in folders with creative files and collapse to stock DSH in one click; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for boundaries.
 
 ## Start creating
 
 Click **Add workspace** beside **Workspaces** in the left sidebar, choose your project folder, and start a session:
 
 - **Existing creative folder**: the `小说 / 短剧 / 游戏 / 视频` tabs open automatically regardless of session preset.
-- **Empty folder**: the workbench opens right away. Pick a skill-enabled preset (`Standard` or `PTC`), then send `/story`, `/short-drama`, `/novel-to-game quick`, or `/video-recap` in the Chat column. `Minimal` does not load plugin Skills. Dismiss the welcome card inline or toggle it under **Plugins → `@winterhuan/oh-story-dsh`** (`welcomeGuide: false` in `cordis.patch.yml`).
+- **Empty folder**: pick a skill-enabled preset (`Standard` or `PTC`) and send `/story`, `/short-drama`, `/novel-to-game quick`, or `/video-recap` in Chat; the workbench opens as soon as the first project file is written. Dismiss the welcome card inline or toggle it under **Plugins → `@winterhuan/oh-story-dsh`** (`welcomeGuide: false` in `cordis.patch.yml`).
 
 Copy and adapt any starter prompt below:
 
@@ -179,7 +178,7 @@ Use /video-recap to turn /path/to/video.mp4 into a 3-minute Chinese-narrated rec
 
 ## See what it produces
 
-Excerpts below come from the sample workspaces in this repository (synced from the [oh-story-claudecode demo](https://github.com/zenstory-ai/oh-story-claudecode/tree/abe96630d115afbd528f2329e2d8d604d5d5673c/demo/%E9%95%BF%E7%AF%87) and the [drama-skills sample](https://github.com/zenstory-ai/drama-skills/tree/37232f6d22e174c36e321d2e3a1a3ae871e7d602/examples/creator-first/EP001)).
+Excerpts below come from the sample workspaces in this repository (synced from the [oh-story-claudecode demo](https://github.com/zenstory-ai/oh-story-claudecode/tree/abe96630d115afbd528f2329e2d8d604d5d5673c/demo/%E9%95%BF%E7%AF%87) and the [drama-skills sample](https://github.com/zenstory-ai/drama-skills/tree/028d8698c5ce18d66dba4d6e975fa82fb294869e/examples/creator-first/EP001)).
 
 ### 1. Novel: continuity tracking and outline gate
 
@@ -262,7 +261,7 @@ Yes — CI runs type, asset, unit, and build checks across macOS, Windows, and L
 
 ### What do I do after upgrading?
 
-Rerun the `plugin add` command under [Installation](#installation) with the latest Release version and tarball filename and restart DSH; bundled Skills and Roles update automatically. Migration notes for projects created with older versions are documented in [CHANGELOG.md](CHANGELOG.md).
+Rerun the `plugin add` command under [Installation](#installation) with the latest fixed Git tag and restart DSH; bundled Skills and Roles update automatically. Migration notes for projects created with older versions are documented in [CHANGELOG.md](CHANGELOG.md).
 
 ## Acknowledgments
 
@@ -271,7 +270,7 @@ Rerun the `plugin add` command under [Installation](#installation) with the late
 
 ## Part of ZenStory AI
 
-The upstream project is maintained by [ZenStory AI](https://zenstory.ai) (GitHub: [@zenstory-ai](https://github.com/zenstory-ai)). Sibling open-source projects:
+Maintained by [ZenStory AI](https://zenstory.ai) (GitHub: [@zenstory-ai](https://github.com/zenstory-ai)). Sibling open-source projects:
 
 | Project | What it does |
 | --- | --- |
@@ -279,7 +278,7 @@ The upstream project is maintained by [ZenStory AI](https://zenstory.ai) (GitHub
 | [drama-skills](https://github.com/zenstory-ai/drama-skills) | AI short-drama & motion-comic skill suite: source/benchmark breakdown, scripts, visual settings, storyboards, image/video prompts, confirmed production, and final cuts |
 | [novel-to-game](https://github.com/zenstory-ai/novel-to-game) | Novel-to-game skill pack: source analysis, gameplay & art design, builds, and blind-playtest QA for web games, interactive films, and WeChat/Douyin/TapTap mini-games |
 | [video-recap-skills](https://github.com/zenstory-ai/video-recap-skills) | AI video-recap skill pack: auto shot-cutting, visual narration scripting, voiceover/mix with burned-in subtitles, and editable JianYing / CapCut draft export |
-| [oh-story-dsh](https://github.com/zenstory-ai/oh-story-dsh) | Community DeepSeek Harness plugin bundling visual workbenches for novels, short dramas, games, and video recaps (upstream for this fork) |
+| [oh-story-dsh](https://github.com/zenstory-ai/oh-story-dsh) | Community DeepSeek Harness plugin bundling visual workbenches for novels, short dramas, games, and video recaps (this repo) |
 | [zenstory](https://github.com/zenstory-ai/zenstory) | Chat-to-create AI web workbench for novels and short dramas ([app.zenstory.ai](https://app.zenstory.ai)) |
 
 <sub>Independent open-source community plugin, unaffiliated with and not endorsed by DeepSeek; DeepSeek Harness names and brand assets belong to their respective owners.</sub>

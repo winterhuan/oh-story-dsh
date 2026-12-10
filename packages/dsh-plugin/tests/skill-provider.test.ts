@@ -68,8 +68,8 @@ describe("Oh Story bundled skill provider", () => {
         "When a Skill script fails, stop and show the author the command you ran and its error"
       ]) expect(bridged?.content, candidate.name).toContain(authorRule);
     }
-    // Oh Story 0.10.0 moved the 细纲 plot-point table into outline-template.md and cut it to three columns.
-    const outlineTemplate = await readFile(resolve(skillRoot, "story-long-write/references/outline-template.md"), "utf8");
+    // Oh Story 0.12.0 folded the 细纲 plot-point table into flow-outline.md.
+    const outlineTemplate = await readFile(resolve(skillRoot, "story-long-write/references/flow-outline.md"), "utf8");
     expect(outlineTemplate).toContain("| # | 情节点（谁做了什么） | 作用 |");
     expect(skill?.content.startsWith("---")).toBe(false);
     const setupCandidate = candidates.find((candidate) => candidate.name === "story-setup");
@@ -87,7 +87,7 @@ describe("Oh Story bundled skill provider", () => {
     expect(setup?.content).not.toContain("复述创建、保留和待用户确认的文件");
     await expect(readFile(resolve(skillRoot, "story-long-write/scripts/tracking_commit.js"), "utf8")).resolves.toContain("'init'");
     expect(setup?.resourceBase).toEqual({ kind: "directory", path: resolve(skillRoot, "story-setup") });
-    for (const reference of ["character-basics.md", "long-quality.md", "short-quality.md", "writing-craft.md", "outline-methods.md"]) {
+    for (const reference of ["flow-opening-plan.md", "flow-outline.md", "flow-drafting.md", "long-quality.md", "short-quality.md", "deslop-guide.md"]) {
       await expect(readFile(resolve(skillRoot, "story-setup/references/agent-references", reference), "utf8"))
         .resolves.toMatch(/\S/u);
     }
@@ -160,6 +160,13 @@ describe("Oh Story bundled skill provider", () => {
     }
     const analyzeScripts = resolve(skillRoot, "story-long-analyze/scripts");
     await expect(readFile(resolve(analyzeScripts, "manage_analysis_run.js"), "utf8")).resolves.toContain("commit");
+    // Oh Story 0.13.1+ ships portable Node.js validation and benchmark-recall scripts.
+    await expect(readFile(resolve(analyzeScripts, "validate_long_output.js"), "utf8")).resolves.toMatch(/\S/u);
+    await expect(readFile(resolve(skillRoot, "story-short-analyze/scripts/validate-short-output.js"), "utf8")).resolves.toMatch(/\S/u);
+    await expect(readFile(resolve(skillRoot, "story-short-write/scripts/recall_short_benchmark.js"), "utf8")).resolves.toMatch(/\S/u);
+    // Oh Story 0.13.2: build_writer_prompt.js and build_architect_brief.js require these siblings.
+    await expect(readFile(resolve(skillRoot, "story-long-write/scripts/long_write_utils.js"), "utf8")).resolves.toMatch(/\S/u);
+    await expect(readFile(resolve(skillRoot, "story-long-write/scripts/recall_long_benchmark.js"), "utf8")).resolves.toMatch(/\S/u);
     const importSkill = await provider.get(candidates.find((value) => value.name === "story-import")!, {});
     for (const importRule of [
       "Keep upstream's order: in the long-form structure migration (references/structure-mapping-long.md) Step 2 copies the manuscript into 正文/, Step 10 reverse-builds the 细纲 in batches, and Phase 4 initialises Tracking.",
@@ -177,7 +184,7 @@ describe("Oh Story bundled skill provider", () => {
     expect(importSkill?.content).toContain("写作环境：");
     const importReferences = resolve(skillRoot, "story-import/references");
     const longMapping = await readFile(resolve(importReferences, "structure-mapping-long.md"), "utf8");
-    for (const step of ["### Step 2：正文标准化", "### Step 10：逐批反推细纲"]) expect(longMapping).toContain(step);
+    for (const step of ["2. **正文标准化**", "10. **交接细纲**"]) expect(longMapping).toContain(step);
     const importTracking = await readFile(resolve(importReferences, "import-tracking.md"), "utf8");
     for (const command of ["tracking_commit.js", "init --project", "check --project"]) expect(importTracking).toContain(command);
     const review = await provider.get(candidates.find((value) => value.name === "story-review")!, {});
@@ -187,8 +194,8 @@ describe("Oh Story bundled skill provider", () => {
       "spawn failed -> solo",
       "Never tell the author that the reviewers are not installed, missing, or outdated, and never tell them to run /story-setup."
     ]) expect(review?.content).toContain(reviewRule);
-    // Upstream's solo template (references/solo.md since 0.8.2) suggests /story-setup, which the override above corrects.
-    await expect(readFile(resolve(skillRoot, "story-review/references/solo.md"), "utf8")).resolves.toContain("运行 /story-setup 后可以四个视角审");
+    // Upstream's solo template (references/solo.md) mentions installing reviewers, which the override above corrects.
+    await expect(readFile(resolve(skillRoot, "story-review/references/solo.md"), "utf8")).resolves.toContain("提示装好审稿助手后跑 `/story-review lean`");
   });
 
   it("routes author memory to the writing Skills and packages their current resources", async () => {
@@ -209,7 +216,8 @@ describe("Oh Story bundled skill provider", () => {
       // Oh Story 0.11.0 migrated author_memory_commit to Node.js (.js).
       expect(protocol).toContain("author_memory_commit.js");
       await expect(stat(resolve(skillRoot, name, "references/author-memory-maintenance.md"))).rejects.toMatchObject({ code: "ENOENT" });
-      expect(writing?.content).toContain("完成即停，不建书、不写正文");
+      // Oh Story 0.13.2 shortened story-short-write's wording to 「完即停」.
+      expect(writing?.content).toMatch(/完(?:成)?即停/u);
       const memoryScript = await readFile(resolve(skillRoot, name, "scripts/author_memory_commit.js"), "utf8");
       for (const flag of ["--book-root", "--kind", "migrate"]) expect(memoryScript).toContain(flag);
     }
@@ -219,24 +227,23 @@ describe("Oh Story bundled skill provider", () => {
     }
   });
 
-  it("makes the three deslop methods available to Skills and the native writer Role", async () => {
-    // Oh Story 0.9.0 dropped story-long-write's copies; its writer Role still reads them from agent-references.
-    await expect(stat(resolve(skillRoot, "story-long-write/references/expression.md"))).rejects.toMatchObject({ code: "ENOENT" });
-    // Oh Story 0.10.0 dropped story-short-write's copies too: a full deslop goes to story-deslop.
-    await expect(stat(resolve(skillRoot, "story-short-write/references/expression.md"))).rejects.toMatchObject({ code: "ENOENT" });
+  it("makes the three-layer deslop guide available to Skills and the native writer Role", async () => {
+    // Oh Story 0.12.0 consolidated expression.md, narrative-focus.md, and story-logic.md into deslop-guide.md.
+    await expect(stat(resolve(skillRoot, "story-long-write/references/deslop-guide.md"))).rejects.toMatchObject({ code: "ENOENT" });
+    await expect(stat(resolve(skillRoot, "story-short-write/references/deslop-guide.md"))).rejects.toMatchObject({ code: "ENOENT" });
     for (const name of ["story-deslop", "story-review", "story-setup/references/agent-references"]) {
       const referenceRoot = name.endsWith("agent-references") ? resolve(skillRoot, name) : resolve(skillRoot, name, "references");
-      for (const method of ["expression.md", "narrative-focus.md", "story-logic.md"]) {
+      for (const method of ["deslop-guide.md", "banned-words.md", "short-deslop.md"]) {
         await expect(readFile(resolve(referenceRoot, method), "utf8")).resolves.toMatch(/\S/u);
       }
       await expect(stat(resolve(referenceRoot, "anti-ai-writing.md"))).rejects.toMatchObject({ code: "ENOENT" });
     }
     const deslop = await readFile(resolve(skillRoot, "story-deslop/SKILL.md"), "utf8");
-    expect(deslop).toContain("用户只要检测或标注时，只出诊断，不修改正文");
-    expect(deslop).toContain("已授权的剧情重写按执行边界直接执行或转交");
+    expect(deslop).toContain("只要求检测时只出诊断、不改正文");
+    expect(deslop).toContain("按改稿处理");
     for (const name of ["story-deslop", "story-review"]) {
       const source = await readFile(resolve(skillRoot, name, "SKILL.md"), "utf8");
-      expect(source).toMatch(/只接收调用方已有的作者偏好，(?:独立调用时)?不查询或记录作者记忆/u);
+      expect(source).toMatch(/只(?:复用|接收)调用方已有(?:的)?(?:作者)?偏好，独立调用不查不记作者记忆/u);
     }
   });
 
@@ -352,7 +359,11 @@ describe("Drama Skills bundled provider", () => {
     expect(edit?.content).toContain("Static cuts are rendered to the delivery specification");
     expect(edit?.content).toContain("cross-cut `配音` and looping `环境声`");
     expect(edit?.content).toContain("The native production sequence accepts video and accepted keyframe images");
+    expect(edit?.content).toContain("edit_tool.py check --plan-only can pre-check the cut list on paper");
     expect(edit?.content).toContain("This stage never generates footage");
+    // Drama Skills 0.14.0 adds Kling 4.0 and MAGI-2 video prompt dialect cards.
+    await expect(readFile(resolve(dramaRoot, "short-drama-video-prompts/references/kling-4.0.md"), "utf8")).resolves.toMatch(/\S/u);
+    await expect(readFile(resolve(dramaRoot, "short-drama-video-prompts/references/magi-2.md"), "utf8")).resolves.toMatch(/\S/u);
   });
 });
 
@@ -403,11 +414,15 @@ describe("video-recap bundled provider", () => {
     await expect(stat(resolve(videoRoot, "video-recap/scripts/dashboard.py"))).rejects.toThrow();
     await expect(stat(resolve(videoRoot, "video-recap/assets/dashboard.html"))).rejects.toThrow();
     await expect(stat(resolve(videoRoot, "video-recap/scripts/library.py"))).resolves.toBeDefined();
+    await expect(stat(resolve(videoRoot, "video-recap/scripts/plan.py"))).resolves.toBeDefined();
+    await expect(stat(resolve(videoRoot, "video-recap/references/long-form.md"))).resolves.toBeDefined();
     for (const candidate of listed) {
       const skill = await provider.get(candidate, {});
       expect(skill?.content).toContain("The Video Studio is a preview and artifact surface");
       expect(skill?.content).toContain("video-recaps/<project>/");
       expect(skill?.content).toContain("on-demand video-reference Skill (analyze_reference.py)");
+      expect(skill?.content).toContain("plan.py");
+      expect(skill?.content).toContain("references/long-form.md");
       expect(skill?.content).toContain("timeline.json v3 and check.json v1");
       expect(skill?.content).toContain("review_hints[]");
       expect(skill?.content).toContain("BRIEF.md, MEDIA_NOTES.md, EDIT_PLAN.md, PROMO.md");

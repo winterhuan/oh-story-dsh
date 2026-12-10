@@ -57,7 +57,7 @@ export interface WorkspaceFilePath {
 
 /** Oh Story short fiction: one book as three files at the workspace root. */
 export const SHORT_STORY_FILES: ReadonlySet<string> = SHORT_STORY_FILE_SET;
-const MUTATING_CALLS = new Set(["write", "edit", "str_replace_editor", "bash", "run_code", "oh_story_role"]);
+const MUTATING_CALLS = new Set(["write", "edit", "str_replace_editor", "apply_patch", "bash", "run_code", "oh_story_role"]);
 
 /** Read the latest running Assistant step, including tool-only steps hidden from the Chat list. */
 export function streamingAssistant(timeline: ConversationTimelineSnapshot): PartialAssistant | null {
@@ -351,6 +351,7 @@ const VIDEO_ACTIVITY_LABELS: Readonly<Record<string, string>> = {
   "probe.json": "媒体探测",
   "transcript.json": "原声转写",
   "measure.json": "配音实测",
+  "plan.json": "配镜报告",
   "narration.json": "解说稿",
   "recap_story_plan.json": "故事规划",
   "assembly_manifest.json": "装配清单",
@@ -459,11 +460,25 @@ export function initialWorkbenchMode(
   games: readonly unknown[],
   videos: readonly unknown[]
 ): WorkbenchMode {
+  return workbenchWithWork(current, files, games, videos) ?? current;
+}
+
+/**
+ * The workbench that holds work, preferring the current one, or `undefined`
+ * while the workspace holds no creative work at all. A blank workspace has no
+ * answer yet: the caller keeps waiting instead of settling on the default.
+ */
+export function workbenchWithWork(
+  current: WorkbenchMode,
+  files: readonly WorkspaceFilePath[],
+  games: readonly unknown[],
+  videos: readonly unknown[]
+): WorkbenchMode | undefined {
   const hasWork = (mode: WorkbenchMode): boolean => mode === "game"
     ? games.length > 0
     : mode === "video" ? videos.length > 0 : files.some((file) => workbenchModeForPath(file.path) === mode);
   if (hasWork(current)) return current;
-  return (["story", "drama", "game", "video"] as const).find(hasWork) ?? current;
+  return (["story", "drama", "game", "video"] as const).find(hasWork);
 }
 
 /** Choose the first useful document when a creative workbench opens. */

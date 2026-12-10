@@ -1,6 +1,6 @@
 # Changelog
 
-本文件记录 `@winterhuan/oh-story-dsh` 的用户可见变更，保留上游版本历史。
+本文件记录 `@winterhuan/oh-story-dsh` 的用户可见变更。
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
@@ -13,10 +13,72 @@
 
 ### Changed
 
-- 工作台和文件跟随恢复 `zenstory-ai/oh-story-dsh` 的 `v0.1.28`（`eedf5dc9179f5e5a69dffecd19643f890ed5f977`）行为；空工作区显示上游欢迎引导，已有创作项目自动展开。移除 fork 的 `openEmptyWorkbench` 配置。
-- 保留官方 `ego-browser` 接入、`@winterhuan/oh-story-dsh` 包名与随源码提交预构建产物的固定 Git 安装方式。
+- 同步 `zenstory-ai/oh-story-dsh` 至 `b920a75afe434ac2e104d4da3fdfd315650e333b`，包含 Oh Story 0.13.2、Drama Skills 0.14.0 与 DSH `0.2.3-alpha.4` 兼容修复；保留 fork 的官方 Ego 技能接入和固定 Git 安装。
 
-## [0.1.32] - 2026-11-25
+## [0.1.32] - 2026-12-07
+
+本版本修复 DSH Web / Desktop 上 Oh Story Roles 读不到项目文件的问题。上游 Skills 与宿主兼容范围不变（默认 `0.2.2-rc.5`，并适配 `0.2.3-alpha.4`），既有作品无需迁移，更新插件后新开会话即可生效。
+
+### Fixed
+
+- 修复在 DSH Web / Desktop 上通过 `oh_story_role` 派出的 Role（story-architect、character-designer、narrative-writer、consistency-checker、story-explorer、chapter-extractor 等）只拿到打包参考、读写文件与命令行工具全部缺失的问题（[#167](https://github.com/zenstory-ai/oh-story-dsh/issues/167)）。DSH 把这些工具注册在会话所选的 Agent 预设里，插件 0.1.28 起却只放行全局注册的工具；现在 Role 按自己所在的会话继承预设里的工具，story-review 的 full/lean 审稿、长篇拆文分批提取等流程不再被迫退回主会话单独执行。
+- narrative-writer 与 story-researcher 在 Windows 上改用 DSH 预设提供的 `pwsh`，不再因为只认 `bash` 而没有命令行可用。
+
+### Changed
+
+- 会话所选模式不提供读文件工具时（例如不带文件工具的预设），派需要读项目的 Role 会直接报错并提示换用带文件工具的模式（如 `Standard`），不再派出一个读不了书稿的子代理。
+
+## [0.1.31] - 2026-12-07
+
+本版本同步上游 Oh Story `0.13.2`，并适配 DeepSeek Harness `0.2.3-alpha.4`（默认线仍为 `0.2.2-rc.5`；Drama Skills `0.14.0`、NovelToGame `0.9.0`、video-recap-skills `0.9.0` 仍是最新发布版本，无需变动）。宿主兼容范围不变，既有小说、短剧、游戏与视频项目无需迁移。
+
+### Changed
+
+- 同步 [Oh Story 0.13.2](https://github.com/zenstory-ai/oh-story-claudecode/releases/tag/v0.13.2)（`e0b7f2d7ec55802f31f2c1a7597eac22cece936c`，`agents_version` 47，14 Skills、7 Roles）：36 份长短篇题材包按真实爆款语料重新校准；长短篇写作补齐核心场面逐拍展开与章节/单元末尾的期待交接；新增 `recall_long_benchmark.js` 按世界观、开篇、分卷、大纲、正文、修改各阶段召回拆文库对标要点，写作提示词瘦身并加入跨章连续性与常识逻辑自检；`storyctl` 与交付检查新增不拦截的段落节奏提示；修复短篇修改阶段对标召回跨题材串文风，以及拆文索引、拆文批次管理与长短篇输出校验的若干问题。上游新增的 Codex / OpenCode 部署生成脚本不随包发布（DSH 不需要部署步骤）。
+- **适配 DeepSeek Harness `0.2.3-alpha.4`**：插件的 `oh_story_role`、`oh_story_bundled_reference` 与短剧生产工具声明与执行环境无关，在会话选择了远程执行环境时不会再被 DSH 拒绝；写作门禁遇到绑定到远程执行环境的写入时，不再拿本机文件去判断。拆文助手无法从本机确认拆文目录，在远程执行环境中的写入一律拒绝，因此长篇拆书暂时只能在本机环境进行。宿主兼容范围保持 `>=0.2.2-rc.5 <0.2.3-0 || >=0.2.3-alpha.3 <0.2.4-0`。
+
+### Fixed
+
+- 修复在 DSH `0.2.3-alpha.4` 上，工作台右侧 Chat 的输入框没有贴住底部、最后一条回复被输入框遮住的问题（DSH 改为在输入框与对话内容内部重置输入框高度变量，工作台改用自己测量的高度）。
+- 修复从欢迎页「编短剧」「做互动游戏」起步卡或空白工作区开始创作时，工作台一直停在「小说」并显示「当前工作区还没有小说文件」、要刷新页面才切到短剧或游戏的问题：空白工作区不再提前定下工作台，Agent 写出第一份作品后自动切到对应工作台。
+- 去掉游戏试玩预览 CSP 中浏览器不支持的 `[::1]` 来源，打开试玩时不再在浏览器控制台报两条 `frame-ancestors` 错误（实际允许的嵌入来源不变）。
+
+## [0.1.30] - 2026-12-04
+
+本版本同步上游 Oh Story `0.13.1` 与 Drama Skills `0.14.0`（NovelToGame `0.9.0`、video-recap-skills `0.9.0` 与 DeepSeek Harness `0.2.2-rc.5` / `0.2.3-alpha.3` 均为当前最新稳定/测试线，无需变动）。既有小说、游戏与视频项目无需迁移；短剧既有草稿若含被猜读的旧格式（如 `0:05` / `1分05秒` 时长、非短码语言标签或剪辑单缺交付规格），升级后校验将直接报错提醒，按下方说明补齐即可。
+
+### Changed
+
+- 同步 [Oh Story 0.13.1](https://github.com/zenstory-ai/oh-story-claudecode/releases/tag/v0.13.1)（`545d022adfe00484d98d415747db7210c8a787aa`，`agents_version` 47，14 Skills、7 Roles）：全 36 份长短篇题材包（22 长篇 + 14 短篇）按真实网文语料精修并去工程词白话化；长短篇拆文与写作新增 3 支零依赖 Node.js 校验与召回脚本（`validate_long_output.js`、`validate-short-output.js`、`recall_short_benchmark.js`），升级 `build_architect_brief.js` / `build_writer_prompt.js` 的自动召回与文风基线注入，修复 GB18030/CR-only 原文解码、非 1 节号切分与高密人物关系图双环布局。
+- 同步 [Drama Skills 0.14.0](https://github.com/zenstory-ai/drama-skills/releases/tag/v0.14.0)（`028d8698c5ce18d66dba4d6e975fa82fb294869e`，12 Skills，[#162](https://github.com/zenstory-ai/oh-story-dsh/issues/162)）：`short-drama-video-prompts` 新增 Kling 4.0（`kling-4.0.md`）与 MAGI-2（`magi-2.md`）视频提示词模型卡，内置 MiniMax H3 投产支持 `prompt_expansion_mode`；全链路检查器、投产、剪辑与估时统一共享 Markdown 读法并收紧旧猜读边界（时长须写秒数或「待定」，剪辑单交付规格不可解析时直接报错，分镜 `来源` 以场景 ID 开头，`short-drama.json` 语言用短码如 `zh-CN`/`en`，合生分组 `输入参考图` 仅接受真实参考图或「无」/「无（文生视频）」，成片字幕统一白色）；新增 `edit_tool.py check --plan-only` 投产前纸面预检剪辑单（DSH `short-drama-edit` 技能桥同步说明）、`episode_intake.py check-map` 与 `novel_index.py --ignore-preamble`。
+
+## [0.1.29] - 2026-11-28
+
+本版本收窄 DeepSeek Harness 宿主兼容范围至 `0.2.2-rc.5` 与 `0.2.3-alpha.x`（移除 `<0.2.2-rc.5` 兼容层）；仍停留在 DSH `0.2.0-rc.2` 或 `0.2.1` 的环境请固定插件 `0.1.28` 或升级 DSH。既有小说、短剧、游戏与视频项目无需迁移。
+
+### Added
+
+- **适配 DeepSeek Harness `0.2.3-alpha.3`**：支持 React 19、Cordis `4.2-alpha`、Schemastery `3.20-alpha`、`apply_patch` 文本补丁工具（接入写作门禁、`oh_story_role` 角色工具集与编辑器实时跟随），以及 DSH `0.2.3` `webserver/request` 下的隔离源游戏预览。
+- **创作防误触与撤销保护**：所有工作台的「载入磁盘版本」与「放弃本地草稿」升级为内联两步确认，避免误点丢失未保存草稿；游戏与视频文稿的已删除草稿恢复面板补齐「复制草稿」；短剧、游戏与视频无限画布「复位」旁新增「撤销复位」与分组分隔线，支持一键恢复误复位前的排布与视野。
+- **全屏与快捷操作完善**：游戏试玩与视频预览全屏按钮改为可切换（进入全屏后显示「退出全屏」，再次点击直接退出并监听 `fullscreenchange`）；扩大 `⌘S / Ctrl+S` 覆盖范围（只要焦点不在右侧 Chat 输入框内即可保存当前已修改文稿）；无限画布支持 `Esc` 或点击选中条 `×` 取消选中，空筛选时提供「显示全部」快捷恢复。
+
+### Changed
+
+- 同步 [Oh Story 0.13.0](https://github.com/zenstory-ai/oh-story-claudecode/releases/tag/v0.13.0)（`848d48f36baeb45a9e919529723ad25949c1a36b`，`agents_version` 45 → 47，14 Skills、7 Roles）：升级写作流程参考（`flow-drafting.md`、`flow-opening-plan.md`、`deslop-guide.md` 等）与区间细纲（`细纲_第001-010章.md`）支持，写作门禁同步上游标点、括号省略与英文词自检规则并兼容 `apply_patch`。
+- 同步 [video-recap-skills 0.9.0](https://github.com/zenstory-ai/video-recap-skills/releases/tag/v0.9.0)（`94994e217078d112d84f86d60e026074cf680338`，2 Skills）：新增 `plan.py` 镜头规划与配镜报告（`plan.json`）、`frames.py --shots` 按镜抽帧及 `references/long-form.md` 长篇连续解说模式；视频工作台识别并展示 `plan.json` 制作产物。
+- **精简宿主兼容范围**：`engines.dsh` 与 `@deepseek-ai/dsh-*` peer 范围收窄为 `>=0.2.2-rc.5 <0.2.3-0 || >=0.2.3-alpha.3 <0.2.4-0`，移除 `0.2.0-rc.2` / `0.2.1` 遗留回退路径（旧 `/oh-story/*` 非游戏路由、`subagents.start` 旧分支与 DOM 注入欢迎页回退），全部非游戏接口统一运行在 `/api/oh-story/*` 与官方 `conversation.hero.frame` 插槽。
+- **创作体验精简与去术语**：空项目状态下隐藏不可用的「试玩/预览 · 创作画布 · 文稿」页卡；短剧生产操作新增防连点提交态，失败或状态待确认任务卡补齐「刷新核对 / 去 Chat 查看」恢复入口，工作台设置「显示全部」在已全选时自动置灰；「Adapter 配置」改为「媒体接口配置」、「无法隔离来源」改为「当前预览环境暂不支持本地存档」，生产工具卡片动作名改为中文直白表述。
+
+### Fixed
+
+- 修复短剧画布、镜头清单、素材页在缺失文档时点击「去 Chat 整理」错误填入「本集成片」提示词的问题，现按缺失内容生成明确的自然语言引导。
+- 修复视频工作台提示条（如字幕导出失败、缺少视频）藏在隐藏预览页卡内导致在「文稿」或「画布」页卡看不到反馈的问题。
+- 修复短剧「成片」页仅有 1 个镜头时状态误显示「已可合成」但「合成成片」按钮置灰无说明的问题，现明确提示「至少需要 2 个镜头才可合成成片」。
+- 修复小说工作台收起左侧目录后无法切换工作台、打开设置、刷新或收起工作台的问题，收起后在编辑器顶栏保留紧凑控制入口。
+- 修复短剧无限画布在 DSH `0.2.3-alpha.3` 右侧会话状态栏开启、视口变窄时首屏左侧卡片被裁切的问题。
+- 修复欢迎引导页关闭失败时报错未透出、关闭过程无「关闭中…」反馈，以及输入框已有草稿时点起步卡误覆写剪贴板的问题。
+
+## [0.1.28] - 2026-11-22
 
 ### Added
 
@@ -28,12 +90,10 @@
 
 ### Changed
 
-- 默认宿主与开发依赖升级为 DSH `0.2.2-rc.5`，保留 `0.2.0-rc.2` 与 `0.2.2-rc.1` 的兼容性检查。
-
-- 同步 [Oh Story 0.11.0](https://github.com/zenstory-ai/oh-story-claudecode/releases/tag/v0.11.0)（`e5a8b98657c05ddb3d53b77d5afe696a63d79985`，`agents_version` 44 → 45，上游 14 Skills、7 Roles，本 fork 对外提供 13 Skills）：核心写作、拆文、导入、审稿、发布准备与作者记忆脚本全面迁至零依赖 Node.js 18+（Python 3 仅用于长篇拆文可选关系图渲染 `render_relation_chart.py`）；写作门禁重构为「确定性硬底线 + 可确认放行的软提醒」，角色快照扩容至 64 KiB，退役三层灵感库。现有书稿、设定、追踪和作者记忆无需迁移。
+- 同步 [Oh Story 0.11.0](https://github.com/zenstory-ai/oh-story-claudecode/releases/tag/v0.11.0)（`e5a8b98657c05ddb3d53b77d5afe696a63d79985`，`agents_version` 44 → 45，14 Skills、7 Roles）：核心写作、拆文、导入、审稿、发布准备与作者记忆脚本全面迁至零依赖 Node.js 18+（Python 3 仅用于长篇拆文可选关系图渲染 `render_relation_chart.py`）；写作门禁重构为「确定性硬底线 + 可确认放行的软提醒」，角色快照扩容至 64 KiB，退役三层灵感库。现有书稿、设定、追踪和作者记忆无需迁移。
 - 同步 [Drama Skills 0.13.0](https://github.com/zenstory-ai/drama-skills/releases/tag/v0.13.0)（`7fed9dfcd33c5a3134ff1b51709dd826488b5aab`，12 Skills）：确立软门禁架构与跨宿主可移植性，技能目录移除内置 `selftest.py` 与硬编码模型默认名（生图主入口改名 `openai-image`，保留 `gpt-image-2` 兼容别名，生图与配乐须显式传入 `parameters.model` 或 `OPENAI_IMAGE_MODEL` / `MINIMAX_MUSIC_MODEL`）；`/short-drama-edit` 新增 `--screen-text-mode auto|remotion|ffmpeg|off`（无 Node/Remotion 时普通 `字卡` 自动回退 `ffmpeg` ASS 烧录）与 `--overlay-renderer` 外置叠层协议，并打通 `MUSIC-*` 成片配乐条目全链路。
-- 同步 [video-recap-skills 0.8.0](https://github.com/zenstory-ai/video-recap-skills/releases/tag/v0.8.0)（`4ae6380a6a5a24199f2ecaf203ac4e38a3471eb5`，2 Skills）：架构瘦身为 6 支无状态原子 CLI（`probe.py` / `frames.py` / `transcribe.py` / `tts.py` / `render.py` / `check.py`）+ 3 支随包叶工具（`packaging.py` / `export_jianying.py` / `library.py`）与单支 `video-reference`（`analyze_reference.py`），全面转向本地优先的纯 Markdown 创作工作区（`BRIEF.md` / `MEDIA_NOTES.md` / `EDIT_PLAN.md` / `PROMO.md`）+ `timeline.json` v3 + `check.json` v1（`review_hints` 软门禁）；视频工作台同步支持 0.8.0 新工作区文稿与 `out/preview.mp4`、`out/final.mp4` 预览，同时保留既有 0.7.x 工程的只读兼容。若旧项目仍依赖 0.7.1 单体流水线脚本（`recap.py` 等），请固定使用本 fork `0.1.31`。
-- 同步上游 `zenstory-ai/oh-story-dsh` 的 `v0.1.28`（`eedf5dc9179f5e5a69dffecd19643f890ed5f977`）。本 fork 的默认宿主及开发依赖保持 DSH `0.2.2-rc.1`，保留固定源码 Tag 安装、官方 Ego 浏览器接入和空工作区默认展开；兼容性验证另覆盖 `0.2.0-rc.2` 与 `0.2.2-rc.5`。
+- 同步 [video-recap-skills 0.8.0](https://github.com/zenstory-ai/video-recap-skills/releases/tag/v0.8.0)（`4ae6380a6a5a24199f2ecaf203ac4e38a3471eb5`，2 Skills）：架构瘦身为 6 支无状态原子 CLI（`probe.py` / `frames.py` / `transcribe.py` / `tts.py` / `render.py` / `check.py`）+ 3 支随包叶工具（`packaging.py` / `export_jianying.py` / `library.py`）与单支 `video-reference`（`analyze_reference.py`），全面转向本地优先的纯 Markdown 创作工作区（`BRIEF.md` / `MEDIA_NOTES.md` / `EDIT_PLAN.md` / `PROMO.md`）+ `timeline.json` v3 + `check.json` v1（`review_hints` 软门禁）；视频工作台同步支持 0.8.0 新工作区文稿与 `out/preview.mp4`、`out/final.mp4` 预览，同时保留既有 0.7.x 工程的只读兼容。若旧项目仍依赖 0.7.1 单体流水线脚本（`recap.py` 等），请固定使用插件 `0.1.27`。
+- 默认宿主更新到 npm `latest` / `next` 的 [DeepSeek Harness 0.2.2-rc.5](https://www.npmjs.com/package/@deepseek-ai/dsh/v/0.2.2-rc.5)（需要 Node.js 24.9+），配套 Cordis `4.1.0` / Schemastery `3.19.0`；兼容范围 `>=0.2.0-rc.2 <0.2.1-0 || >=0.2.1-alpha.1 <0.2.2-0 || >=0.2.2-alpha.2 <0.2.3-0` 不变（`0.2.3-alpha.1` 暂未纳入默认线）。
 - **DSH 0.2.2-rc.5 原生架构升级与双线兼容**：工作台 API 迁至 DSH `connection.fetch.register`（`/api/oh-story/*`，自动兼容 `0.2.0-rc.2` 的 `/oh-story/*`）；欢迎引导卡迁至官方 `conversation.hero.frame` 插槽（保留 `<0.2.2-rc.2` 兼容回退）；工作台样式独立打包为静态 `lib/workbench.css` 并通过 `webserver/index-inject` 注入与按需重试，客户端 JS 体积由 379 KB 降至 275 KB；会话工作台桥接改为轻量祖先卸载监听，避免在会话流式输出期间常驻 `document.body` 全树观察。
 
 ### Fixed
@@ -44,39 +104,6 @@
 ### Security
 
 - 加固游戏试玩预览路由与工作区文件/媒体接口：预览令牌改为 12 小时分桶 HMAC 并绑定规范化 `Host`（12–24 小时过期、常量时间校验）；严格校验 `Host` authority 与 `previewContentSecurityPolicy`（覆盖 IPv6 `[::1]`，拒绝非裸 authority 注入）；回退 `/oh-story/*` 路由统一委托 `connection.admit` 并校验 `owner` 主体；拦截符号链接逃逸与点文件越界访问，为工作区遍历加入 `node_modules` 跳过与深度/数量上限，媒体 Range 响应改用定点分段读取并在客户端断开时主动取消流。
-
-
-## [0.1.31] - 2026-11-21
-
-### Changed
-
-- 安装来源切换为源码仓库的固定 Tag 和包目录，构建产物随源码提交；不再依赖 GitHub Release 或独立发布包。
-
-## [0.1.30] - 2026-11-20
-
-### Changed
-
-- 同步 `zenstory-ai/oh-story-dsh` 的 `cf70e6d` 与 `e6187b1`，更新使用文档和短剧制作说明；保留本 fork 的安装来源、官方 Ego 浏览器接入及空工作区直接展开。
-
-## [0.1.29] - 2026-11-20
-
-### Added
-
-- 空工作区默认展开创作工作台，可在通用 profile 中关闭此选项。
-
-## [0.1.28] - 2026-11-19
-
-### Changed
-
-- 首次以 `@winterhuan/oh-story-dsh` 发布此 fork，保留小说、短剧、互动游戏和视频解说工作台；安装包、插件配置和客户端模块统一使用新包名。上游为 `zenstory-ai/oh-story-dsh` 0.1.27，四套固定知识资产保持原版本与逐文件校验。
-
-### Added
-
-- 浏览器任务直接使用官方 `ego-browser` Skill 和版本匹配的指南；不提供额外会话脚本。
-
-### Removed
-
-- 停止注册和打包 `browser-cdp` 及旧站点采集说明，插件提供的小说技能由 14 个减为 13 个；研究员、路由和扫榜直接调用官方 `ego-browser`。
 
 ## [0.1.27] - 2026-11-17
 
@@ -575,7 +602,10 @@
 - 提供 13 个 Oh Story 小说 Skills、7 个专业 Roles 与 10 个 Drama Skills。
 - 提供文件树、Markdown/JSONL 编辑预览与官方 DSH Chat 同屏的三栏工作台。
 
-[Unreleased]: https://github.com/zenstory-ai/oh-story-dsh/compare/v0.1.27...HEAD
+[Unreleased]: https://github.com/zenstory-ai/oh-story-dsh/compare/v0.1.30...HEAD
+[0.1.30]: https://github.com/zenstory-ai/oh-story-dsh/compare/v0.1.29...v0.1.30
+[0.1.29]: https://github.com/zenstory-ai/oh-story-dsh/compare/v0.1.28...v0.1.29
+[0.1.28]: https://github.com/zenstory-ai/oh-story-dsh/compare/v0.1.27...v0.1.28
 [0.1.27]: https://github.com/zenstory-ai/oh-story-dsh/compare/v0.1.26...v0.1.27
 [0.1.26]: https://github.com/zenstory-ai/oh-story-dsh/compare/v0.1.25...v0.1.26
 [0.1.25]: https://github.com/zenstory-ai/oh-story-dsh/compare/v0.1.24...v0.1.25

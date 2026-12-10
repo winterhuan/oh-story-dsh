@@ -2,7 +2,7 @@
 
 ## Unreleased upstream behavior alignment
 
-The working tree restores upstream `v0.1.28` workbench behavior while retaining official Ego integration and fixed Git publication. Windows validation uses an isolated local tarball profile; it does not update the daily remote installation. Evidence for this change is separate from the historical release checks below.
+This checkout syncs the fork with upstream `zenstory-ai/oh-story-dsh` through `b920a75afe434ac2e104d4da3fdfd315650e333b` while retaining official Ego integration and fixed Git publication. The release checks below record earlier versions and are historical evidence.
 
 Upstream validation record: `@oh-story/dsh` 0.1.28 on DeepSeek Harness `0.2.2-rc.5`, with release-gate coverage of `0.2.0-rc.2` and real `deepseek-official/deepseek-flash` provider validation. Local aggregate acceptance passed on 2026-11-22.
 

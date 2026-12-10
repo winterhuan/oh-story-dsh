@@ -54,7 +54,7 @@ interface Props {
     readonly onSequenceChange: (sequence: ProductionSequenceItem[]) => void;
     readonly onCanvasChange: (canvas: Record<string, CanvasPoint>) => void;
     readonly onViewportChange: (viewport: CanvasViewport) => void;
-    readonly onContinueInChat?: ((targetId: string) => void) | undefined;
+    readonly onContinueInChat?: ((targetId?: string, prompt?: string) => void) | undefined;
     readonly onDispatchPrompt: (prompt: string) => Promise<void>;
     readonly onCancelTurn: () => Promise<void>;
     readonly onRemoveQueued: (itemId: string) => Promise<void>;

@@ -36,6 +36,8 @@ export declare function useInfiniteCanvas<Node extends InfiniteCanvasNode>(optio
     resetZoom: () => void;
     fitAll: () => void;
     resetLayout: () => void;
+    canUndoReset: boolean;
+    undoResetLayout: () => void;
     startPan: (event: ReactPointerEvent<HTMLDivElement>) => void;
     startDrag: (event: ReactPointerEvent<HTMLElement>, id: string) => void;
     onNodeKeyDown: (event: ReactKeyboardEvent<HTMLElement>, node: Node) => void;

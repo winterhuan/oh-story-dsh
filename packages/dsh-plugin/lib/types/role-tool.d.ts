@@ -1,7 +1,7 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import type { ContentBlock } from "@deepseek-ai/dsh-llm";
-import type { Session, SessionId } from "@deepseek-ai/dsh-session";
+import type { SessionId } from "@deepseek-ai/dsh-session";
 import type { SubagentResult } from "@deepseek-ai/dsh-subagent";
 import { type ToolDefinition } from "@deepseek-ai/dsh-tools";
 import { type OhStoryRoleName } from "./role-provider.js";
@@ -17,36 +17,21 @@ interface RoleStartRequest {
     readonly maxDepth: number;
     readonly signal: AbortSignal;
 }
-interface RoleRun {
-    readonly id: string;
-    readonly localAgent?: {
-        readonly session: Session;
-    };
-    readonly result: Promise<SubagentResult>;
-    dispose(): Promise<void>;
-}
-/**
- * DSH 0.2.2-rc.2 flattens the start request into the spec; earlier hosts read it from `request`.
- * The spec carries both, and each host ignores the shape it does not read.
- */
 interface ManagedRoleSpec extends Pick<RoleStartRequest, "parent" | "prompt" | "maxDepth"> {
     readonly provider: string;
     readonly label: string;
     readonly childId: SessionId;
-    readonly request: Pick<RoleStartRequest, "parent" | "prompt" | "maxDepth">;
     readonly signal: AbortSignal;
     readonly delivery: "caller";
 }
-/** Local seam types also let TypeScript consumers use the older DSH declarations. */
-export type OhStoryRoleSubagents = {
+/** Structural contract for DSH `>=0.2.2-rc.5` managed subagent activation. */
+export interface OhStoryRoleSubagents {
     startActivation(spec: ManagedRoleSpec): Promise<{
         readonly childId: SessionId;
         readonly result: Promise<SubagentResult>;
         dispose(): Promise<void>;
     }>;
-} | {
-    start(provider: string, request: RoleStartRequest): Promise<RoleRun>;
-};
+}
 export declare function roleToolFilter(role: OhStoryRoleName): {
     readonly allow: readonly string[];
 };

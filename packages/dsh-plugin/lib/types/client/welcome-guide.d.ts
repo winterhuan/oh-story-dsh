@@ -43,9 +43,10 @@ export interface WelcomeStarterCard {
 }
 export declare const WELCOME_STARTERS: readonly WelcomeStarterCard[];
 /** How to reach the workbench from a DSH that has no creative work open yet. */
-export declare function WelcomeGuide({ onDismiss, dismissing, onStartPrompt }?: {
+export declare function WelcomeGuide({ onDismiss, dismissing, error, onStartPrompt }?: {
     readonly onDismiss?: (() => void) | undefined;
     readonly dismissing?: boolean | undefined;
+    readonly error?: string | undefined;
     readonly onStartPrompt?: ((prompt: string) => boolean) | undefined;
 }): import("react/jsx-runtime").JSX.Element;
 export declare function OhStoryPluginConfig({ view, controller }: {

@@ -2,10 +2,8 @@ import type { Context } from "@deepseek-ai/cordis";
 import { type DramaAdapterStatus } from "./drama-adapters.js";
 import { type PythonProbe } from "./host-python.js";
 import { type VideoProjectSummary } from "./video-project.js";
-/** Canonical DSH 0.2.2-rc.5 `connection.fetch.register` path for the combined workbench CSS asset. */
+/** Canonical DSH `connection.fetch.register` path for the combined workbench CSS asset. */
 export declare const WORKBENCH_CSS_API_PATH = "/api/oh-story/workbench.css";
-/** Fallback `webServer.register` path for the combined workbench CSS asset. */
-export declare const WORKBENCH_CSS_FALLBACK_PATH = "/oh-story/workbench.css";
 export interface WorkbenchStylesheetAsset {
     readonly css: string;
     readonly bytes: Buffer;
@@ -174,12 +172,12 @@ export declare function injectGamePreviewErrorBridge(html: string): string;
 export declare function previewContentSecurityPolicy(assets: string): string;
 /**
  * Mount the Oh Story editor API:
- * - Non-game JSON/media/CSS endpoints register on DSH 0.2.2-rc.5 `connection.fetch.register`
- *   under `/api/oh-story/*` when `connection` is present (so prefix-stripping proxies,
- *   Electron IPC, Web Workers, and DSH's official `client-connection.trustedHosts` work natively).
- * - `/oh-story/game-preview/<token>/<path>` and `/oh-story/*` fallback routes stay on
- *   `webServer.register` (opaque-origin sandboxed game iframes cannot send auth cookies, and
- *   isolated unit tests / older callers without `connection` remain fully supported).
+ * - All non-game JSON/media/CSS endpoints register on DSH `connection.fetch.register`
+ *   under `/api/oh-story/*` (inheriting DSH's connection auth, remote login, reverse proxies,
+ *   Electron IPC, and `client-connection.trustedHosts` natively).
+ * - `/oh-story/game-preview/<token>/<path>` stays on `webServer.register` because
+ *   opaque-origin sandboxed game iframes cannot send auth cookies and instead carry a
+ *   short-lived Host-bound HMAC token.
  */
 export declare function registerWorkspaceRoute(context: Context, options: WorkspaceRouteOptions): void;
 //# sourceMappingURL=workspace-route.d.ts.map

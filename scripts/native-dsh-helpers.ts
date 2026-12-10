@@ -1,7 +1,24 @@
-import type { ChildProcess } from "node:child_process";
+import { spawnSync, type ChildProcess } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join } from "node:path";
+
+/** Cross-platform pnpm execution (uses cmd.exe on Windows where pnpm is pnpm.cmd). */
+export function runPnpm(
+  cwd: string,
+  args: readonly string[],
+  env: NodeJS.ProcessEnv = process.env,
+  stdio: "pipe" | "inherit" = "pipe"
+): void {
+  const command = process.platform === "win32" ? (process.env.ComSpec ?? "cmd.exe") : "pnpm";
+  const finalArgs = process.platform === "win32" ? ["/d", "/s", "/c", "pnpm", ...args] : [...args];
+  const result = spawnSync(command, finalArgs, { cwd, env, encoding: "utf8", stdio });
+  if (result.status !== 0) {
+    throw new Error(
+      `Command failed: pnpm ${args.join(" ")}\n${result.error?.message ?? ""}\n${result.stdout ?? ""}\n${result.stderr ?? ""}`
+    );
+  }
+}
 
 /** Exact WebSocket route carrying every Typert Remote stream. */
 export const REMOTE_STREAM_MUX_PATH = "/api/remote.mux";
@@ -109,6 +126,25 @@ export async function rpc<T>(origin: string, endpoint: string, args: object, rpc
     }
     return envelope.result.value;
   }
+}
+
+/** One provider group of the Host model catalog. */
+export interface ModelCatalogGroups {
+  readonly groups: readonly { readonly id: string; readonly models: readonly { readonly id: string }[] }[];
+}
+
+/**
+ * DSH 0.2.3-alpha.4 moved the Host model catalog from `session/modelCatalog` to the
+ * settings-controller `models/catalog` Remote. Supported hosts are the 0.2.2 line and
+ * 0.2.3-alpha.3+, so only 0.2.2* and 0.2.3-alpha.3 still expose the session endpoint. The
+ * version picks the endpoint because `rpc` waits out 404s while the Host starts.
+ */
+export function modelCatalog(origin: string, dshVersion: string): Promise<ModelCatalogGroups> {
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/u.test(dshVersion)) {
+    throw new Error(`DSH test version must be an exact version to choose the model catalog endpoint, got ${JSON.stringify(dshVersion)}.`);
+  }
+  const legacy = dshVersion.startsWith("0.2.2") || dshVersion === "0.2.3-alpha.3";
+  return rpc<ModelCatalogGroups>(origin, legacy ? "session/modelCatalog" : "models/catalog", {});
 }
 
 /**

@@ -277,7 +277,7 @@ var DSH_DRAMA_OVERRIDES = {
   "short-drama": "A dashboard request means focus or use the native \u77ED\u5267 tab in this DSH Session: upstream's dashboard_server.py and its assets are not bundled, so never try to run them, even where the Skill says to. New projects follow only the v0.6 creator-first contract and create only documents required by the current request.",
   "short-drama-produce": (skillRoot) => `Use an upstream adapter only after the creator explicitly confirms the exact current job. Its source must be the current creator-first Markdown and its output belongs under \u5267\u96C6/<EP>/\u5236\u4F5C\u6210\u679C/. DSH permissions and approval UI remain authoritative. When oh_story_production is visible, register a previewed image or video job with track_job after the confirmation is valid and before run \u2014 never at prepare time \u2014 passing the same job ID, target, modality and count the creator just approved. track_job's jobKind is image, video or composition (the assembled cut), so from this Skill it registers image and video jobs only: speech (tts) and music jobs pass through the same prepare \u2192 explicit creator confirmation \u2192 run gate but are never registered with track_job or relabelled as another kind, and their audio results stay under \u5267\u96C6/<EP>/\u5236\u4F5C\u6210\u679C/. Optional voice references belong on the MOTION entry's separate \u53C2\u8003\u97F3\u9891 line, never in \u8F93\u5165\u53C2\u8003\u56FE or the workbench image picker. Compile them as reference_audio bindings, preserve character exactly from \u89D2\u8272, and match the project-local audio path to that character's single \u58F0\u97F3\u53C2\u8003 in \u89C6\u89C9\u8BBE\u5B9A.md. \u63A7\u5236 and \u4E0D\u5F97\u63A7\u5236 must both be non-empty and non-overlapping (keep sample emotion, line delivery, and room reverb in \u4E0D\u5F97\u63A7\u5236). The bundled seedance and minimax-h3 profiles accept reference_audio by default when the configured model supports it; a custom external adapter in ${DRAMA_ADAPTER_CONFIG_ENV} must explicitly declare reference_audio in reference_roles, and any unsupported role must reject before paid submission, never drop or substitute the binding. DeepSeek generates no media: every image, video, speech, or music result comes from a provider adapter. The bundled adapters are ${dramaAdapterSummary()}; they are registered for this DSH host in ${dramaAdapterConfigPath(skillRoot).path} \u2014 pass that file as --adapter-config unless the creator names another config (${DRAMA_ADAPTER_CONFIG_ENV}). Credentials are read only from the DSH host process environment. Before preparing a paid job, name the adapter that will run it; if its variables are missing, tell the creator exactly which ones to export before starting DSH instead of failing inside run. Never read, print, or write credential values. A submitted video job is already billed, so an interrupted run is recovered, not resubmitted: when audit reports orphaned_provider_job, recover it with collect, passing --job-id \u2014 the drama job the finding names, not its provider_job_id, which collect reads from the run handle itself. collect spends nothing and does not need the confirmation gate \u2014 the gate exists to stop unintended spending \u2014 but re-running the same job does, and would charge the creator twice.`,
   "short-drama-edit": [
-    "Assembly runs inside this DSH Session. Write \u5267\u96C6/<EP>/\u526A\u8F91\u5355.md first, then run edit_tool.py check and render through the current DSH execution world; the rendered cut belongs under \u5267\u96C6/<EP>/\u5236\u4F5C\u6210\u679C/\u6210\u7247/ and the \u77ED\u5267 tab shows it there. ffmpeg and ffprobe come from the DSH host \u2014 when one is missing, say so instead of approximating or reporting an untested measurement as a pass.",
+    "Assembly runs inside this DSH Session. Write \u5267\u96C6/<EP>/\u526A\u8F91\u5355.md first, then run edit_tool.py check and render through the current DSH execution world; before media is generated, edit_tool.py check --plan-only can pre-check the cut list on paper; the rendered cut belongs under \u5267\u96C6/<EP>/\u5236\u4F5C\u6210\u679C/\u6210\u7247/ and the \u77ED\u5267 tab shows it there. ffmpeg and ffprobe come from the DSH host \u2014 when one is missing, say so instead of approximating or reporting an untested measurement as a pass.",
     // edit_tool.py 0.12.0 `_parse_excused_item`: `- 未采用镜头：` is read before the first `## CUT-`, split on `；`, and each item matches `(MOTION|GROUP|SHOT|IMG)-…（理由：<non-empty>）`.
     "Video cuts use existing MOTION or GROUP IDs; static-frame cuts use SHOT IDs from \u5206\u955C.md or IMG IDs from \u56FE\u7247\u63D0\u793A\u8BCD.md and accepted png/jpg/jpeg/webp files. On full-episode delivery (without --partial), every unused MOTION/GROUP and, when static cuts exist, every storyboard SHOT must be accounted for before the first `## CUT-` on one line: `- \u672A\u91C7\u7528\u955C\u5934\uFF1AMOTION-\u2026\uFF08\u7406\u7531\uFF1A\u2026\uFF09\uFF1BGROUP-\u2026\uFF08\u7406\u7531\uFF1A\u2026\uFF09\uFF1BSHOT-\u2026\uFF08\u7406\u7531\uFF1A\u2026\uFF09`. Join items with a full-width `\uFF1B`; reasons name \u6587\u4EF6\u7F3A\u5931, \u8D28\u91CF\u4E0D\u53EF\u7528 or \u53D9\u4E8B\u53D6\u820D. A static CUT starts at 0.00, has a two-frame floor (0.08s at 24fps; shorter than 0.50s raises a check reminder), requires the delivery width/height/frame rate, and may use \u8FD0\u955C. Reusing overlapping source video ranges requires an explicit `- \u91CD\u653E\uFF1A<\u53D9\u4E8B\u7406\u7531>` line in that CUT. The native production sequence accepts video and accepted keyframe images, keeps storyboard order and source identity, and dispatches /short-drama-edit in Chat; never relabel images as video or generate paid video unnecessarily.",
     "Same-aspect-ratio video clips whose resolution or frame rate differs from the delivery spec raise a check reminder and are automatically scaled and frame-rate-converted by render. Static cuts are rendered to the delivery specification with the declared crop/motion. When check blocks on a mismatched aspect ratio (such as landscape mixed into vertical), normalise the odd clips to the delivery spec with ffmpeg in the DSH execution world, under approval, preserving the composition. Write them under \u5267\u96C6/<EP>/\u5236\u4F5C\u6210\u679C/\u6210\u7247/\u89C4\u683C\u7EDF\u4E00/, an edit-owned intermediate, never beside the produce-stage originals and never over produced footage, and name them without the original's job-id token (the MOTION or GROUP ID will do). Record the crop or pad in that CUT's block (not in its \u753B\u9762 line, which accepts only \u4EAE\u5EA6/\u9971\u548C/\u8272\u6E29), point \u6765\u6E90 at the new file, update \u5165\u70B9/\u51FA\u70B9 if the conversion moved them, and rerun check.",
@@ -312,10 +312,10 @@ var DSH_VIDEO_BRIDGE = [
   "DSH owns the workspace, model, preset, permissions, Session Log, tools, approvals, cancellation, resume, Todo, Chat, and the \u89C6\u9891 preview Studio.",
   "Never start a second Agent runtime, dashboard, session transport, web server, polling loop, or model configuration.",
   "A dashboard request means the native \u89C6\u9891 tab in this DSH Session: upstream's dashboard.py and assets/dashboard.html are not bundled, so never try to run them, even where the Skill says to. To inspect a resource library, use the read-only scripts/library.py commands.",
-  "Keep upstream's single self-contained video-recap Skill (six stateless atomic CLIs: probe.py, frames.py, transcribe.py, tts.py, render.py, check.py plus on-demand packaging.py, export_jianying.py, and library.py) and the on-demand video-reference Skill (analyze_reference.py); video-reference extracts reusable production references only when requested and never enters the default production path. Put each project under video-recaps/<project>/, keep source media under sources/, and use work/ as the upstream work_dir (holding BRIEF.md, MEDIA_NOTES.md, EDIT_PLAN.md, PROMO.md, timeline.json, check.json, media/, and out/) so the Studio can discover authoritative creative docs, manifests, and outputs.",
-  "Video Recap 0.8.0 is local-first and centers on timeline.json v3 and check.json v1: only 100% deterministic physical damage fails check.py (ok: false); black/freeze/silence/audio-edge/overlap findings are soft warnings aggregated in review_hints[] for Agent review, and render.py warns on timing overlaps unless --strict is passed. Never fabricate measurements, speed up TTS audio to fit a window, or silently drop subtitles; confirm target aspect ratio and framing (fit: contain|cover) with the user before planning or rendering. Delivery targets -14 LUFS / -1.5 dBTP with two-pass linear loudnorm.",
+  "Keep upstream's single self-contained video-recap Skill (six stateless atomic CLIs: probe.py, frames.py, transcribe.py, tts.py, render.py, check.py plus on-demand plan.py, packaging.py, export_jianying.py, and library.py; covering 30-240s shorts and multi-episode long-form recaps via references/long-form.md) and the on-demand video-reference Skill (analyze_reference.py); video-reference extracts reusable production references only when requested and never enters the default production path. Put each project under video-recaps/<project>/, keep source media under sources/, and use work/ as the upstream work_dir (holding BRIEF.md, MEDIA_NOTES.md, EDIT_PLAN.md, PROMO.md, timeline.json, check.json, media/, and out/) so the Studio can discover authoritative creative docs, manifests, and outputs.",
+  "Video Recap 0.9.0 is local-first and centers on timeline.json v3 and check.json v1: only 100% deterministic physical damage fails check.py (ok: false); black/freeze/silence/audio-edge/overlap findings are soft warnings aggregated in review_hints[] for Agent review, and render.py warns on timing overlaps unless --strict is passed. Use plan.py (voice / build) and frames.py --shots when compiling clause-by-clause recap sections. Never fabricate measurements, speed up TTS audio to fit a window, or silently drop subtitles; confirm target aspect ratio and framing (fit: contain|cover) with the user before planning or rendering. Delivery targets -14 LUFS / -1.5 dBTP with two-pass linear loudnorm.",
   "The Video Studio is a preview and artifact surface, not a nonlinear editor. Do not invent a second project-state format, timeline truth, or render queue; BRIEF.md, MEDIA_NOTES.md, EDIT_PLAN.md, PROMO.md, timeline.json, check.json, and the upstream artifacts remain authoritative.",
-  "Core tools (probe.py, frames.py, render.py, check.py, export_jianying.py, library.py) never access the network. Remote ASR (ASR_API_URL / ASR_API_KEY) and cloud TTS (FISH_API_KEY / FISH_AUDIO_API_KEY, OPENAI_API_KEY, INDEX_TTS_ENDPOINT) run only when explicitly configured or selected; pass --engine local or --provider srt/embedded/whisper to stay strictly offline. Ask the user for explicit voice-owner consent before cloning a voice and record it in timeline.json meta.voice.consent.",
+  "Core tools (probe.py, frames.py, render.py, check.py, plan.py, export_jianying.py, library.py) never access the network. Remote ASR (ASR_API_URL / ASR_API_KEY) and cloud TTS (FISH_API_KEY / FISH_AUDIO_API_KEY, OPENAI_API_KEY, INDEX_TTS_ENDPOINT) run only when explicitly configured or selected; pass --engine local or --provider srt/embedded/whisper to stay strictly offline. Ask the user for explicit voice-owner consent before cloning a voice and record it in timeline.json meta.voice.consent.",
   "ASR_API_KEY, FISH_API_KEY, FISH_AUDIO_API_KEY, OPENAI_API_KEY, and voice credentials stay in the host environment. Never write secrets into project files, tool arguments shown to the browser, or chat output.",
   "Use only DSH-visible tools and approvals. Run Python 3.10+ and ffmpeg/ffprobe through the current DSH execution world, preserve cancellation, and do not install or upgrade system dependencies without explicit user approval.",
   "When a new edited or final video is ready, tell the user that Video Studio can load it; never interrupt playback by replacing the currently loaded video silently.",
@@ -704,19 +704,38 @@ function ohStoryRoleOfSession(session) {
   return session === void 0 ? void 0 : roleSessions.get(session);
 }
 
+// src/tool-environment.ts
+function independentTool(definition) {
+  return Object.assign(definition, { environment: "independent" });
+}
+function boundToEnvironment(exec) {
+  return exec.environment !== void 0;
+}
+
 // src/native-hooks.ts
-var MUTATION_TOOLS = /* @__PURE__ */ new Set(["write", "edit", "str_replace_editor"]);
+var MUTATION_TOOLS = /* @__PURE__ */ new Set(["write", "edit", "str_replace_editor", "apply_patch"]);
 function argumentRecord(args) {
   return typeof args === "object" && args !== null && !Array.isArray(args) ? args : void 0;
 }
-function mutationPath(name2, args) {
-  const record3 = argumentRecord(args);
-  if (!MUTATION_TOOLS.has(name2) || record3 === void 0) return void 0;
-  if (name2 === "str_replace_editor") {
-    if (!(/* @__PURE__ */ new Set(["create", "str_replace", "insert"])).has(String(record3.command))) return void 0;
-    return typeof record3.path === "string" && record3.path.trim() !== "" ? record3.path : void 0;
+function patchTargetPaths(patch) {
+  const paths = [];
+  for (const rawLine of patch.split(/\r?\n/u)) {
+    const match = /^\*\*\*\s+(?:(?:Add|Update|Delete)\s+File|Move\s+to):\s*(.+?)\s*$/u.exec(rawLine);
+    if (match?.[1] !== void 0 && match[1] !== "") paths.push(match[1]);
   }
-  return typeof record3.file_path === "string" && record3.file_path.trim() !== "" ? record3.file_path : void 0;
+  return paths;
+}
+function mutationPaths(name2, args) {
+  const record3 = argumentRecord(args);
+  if (!MUTATION_TOOLS.has(name2) || record3 === void 0) return [];
+  if (name2 === "apply_patch") {
+    return typeof record3.patch === "string" ? patchTargetPaths(record3.patch) : [];
+  }
+  if (name2 === "str_replace_editor") {
+    if (!(/* @__PURE__ */ new Set(["create", "str_replace", "insert"])).has(String(record3.command))) return [];
+    return typeof record3.path === "string" && record3.path.trim() !== "" ? [record3.path] : [];
+  }
+  return typeof record3.file_path === "string" && record3.file_path.trim() !== "" ? [record3.file_path] : [];
 }
 function normalizedRelativePath(path) {
   const segments = [];
@@ -761,38 +780,43 @@ function storyMutationAt(root, relativePath) {
 function insideRootDisplay(root, candidate) {
   return /^[a-z]:\//iu.test(root) ? candidate.toLowerCase().startsWith(`${root.toLowerCase()}/`) : candidate.startsWith(`${root}/`);
 }
-function detectStoryMutation(name2, args, cwd) {
-  const rawPath = mutationPath(name2, args);
-  if (cwd === void 0 || rawPath === void 0) return void 0;
-  const root = cwd.replaceAll("\\", "/").replace(/\/$/u, "");
-  const candidate = rawPath.replaceAll("\\", "/");
-  const absolute = candidate.startsWith("/") || /^[a-z]:\//iu.test(candidate) || /^[a-z][a-z\d+.-]*:\/\//iu.test(candidate);
-  if (absolute && !insideRootDisplay(root, candidate)) return void 0;
-  return storyMutationAt(root, absolute ? candidate.slice(root.length + 1) : candidate)?.mutation;
-}
-async function storyMutation(exec, fs) {
+async function storyMutations(exec, fs) {
   const cwd = exec.agent?.session.header.cwd;
-  const path = mutationPath(exec.name, exec.arguments);
-  if (cwd === void 0 || path === void 0) return void 0;
-  let rootTarget;
-  let mutationTarget;
-  try {
-    [rootTarget, mutationTarget] = await Promise.all([
-      fs.resolve(cwd, { signal: exec.signal }),
-      fs.resolve(path, { cwd, signal: exec.signal })
-    ]);
-    if (!fs.contains(rootTarget, mutationTarget)) return void 0;
-  } catch {
-    return void 0;
+  const paths = mutationPaths(exec.name, exec.arguments);
+  if (cwd === void 0 || paths.length === 0) return [];
+  const results = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const path of paths) {
+    let rootTarget;
+    let mutationTarget;
+    try {
+      [rootTarget, mutationTarget] = await Promise.all([
+        fs.resolve(cwd, { signal: exec.signal }),
+        fs.resolve(path, { cwd, signal: exec.signal })
+      ]);
+      if (!fs.contains(rootTarget, mutationTarget)) continue;
+    } catch {
+      continue;
+    }
+    const rootDisplay = rootTarget.displayPath.replaceAll("\\", "/").replace(/\/$/u, "");
+    const mutationDisplay = mutationTarget.displayPath.replaceAll("\\", "/");
+    let resolved;
+    if (insideRootDisplay(rootDisplay, mutationDisplay)) {
+      resolved = storyMutationAt(rootDisplay, mutationDisplay.slice(rootDisplay.length + 1));
+    } else {
+      const root = cwd.replaceAll("\\", "/").replace(/\/$/u, "");
+      const candidate = path.replaceAll("\\", "/");
+      const absolute = candidate.startsWith("/") || /^[a-z]:\//iu.test(candidate) || /^[a-z][a-z\d+.-]*:\/\//iu.test(candidate);
+      if (!absolute || insideRootDisplay(root, candidate)) {
+        resolved = storyMutationAt(root, absolute ? candidate.slice(root.length + 1) : candidate);
+      }
+    }
+    if (resolved !== void 0 && !seen.has(resolved.mutation.path)) {
+      seen.add(resolved.mutation.path);
+      results.push(resolved);
+    }
   }
-  const rootDisplay = rootTarget.displayPath.replaceAll("\\", "/").replace(/\/$/u, "");
-  const mutationDisplay = mutationTarget.displayPath.replaceAll("\\", "/");
-  if (insideRootDisplay(rootDisplay, mutationDisplay)) {
-    return storyMutationAt(rootDisplay, mutationDisplay.slice(rootDisplay.length + 1));
-  }
-  const fallback = detectStoryMutation(exec.name, exec.arguments, cwd);
-  const location = fallback === void 0 ? void 0 : proseLocation(fallback.path);
-  return fallback === void 0 || location === void 0 ? void 0 : { mutation: fallback, book: location.book, kind: location.kind };
+  return results;
 }
 async function target(fs, root, path, signal) {
   return fs.resolve(path, { cwd: root, ...signal === void 0 ? {} : { signal } });
@@ -828,7 +852,18 @@ async function outlineIsEmpty(fs, outline, signal) {
 }
 async function chapterOutlines(fs, root, book, chapter, signal) {
   const entries = await target(fs, root, inBook(book, "\u5927\u7EB2"), signal).then((directory) => fs.listDir(directory, signal)).catch(() => []);
-  return entries.filter((entry) => entry.type === "file" && Number(/^细纲_第0*(\d+)章.*\.md$/u.exec(entry.name)?.[1]) === chapter).sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0);
+  return entries.filter((entry) => {
+    if (entry.type !== "file") return false;
+    const single = /^细纲_第0*(\d+)章.*\.md$/u.exec(entry.name);
+    if (single !== null) return Number(single[1]) === chapter;
+    const range2 = /^细纲_第0*(\d+)[-–—~～至到]第?0*(\d+)章.*\.md$/u.exec(entry.name);
+    if (range2 !== null) {
+      const start = Number(range2[1]);
+      const end = Number(range2[2]);
+      return start <= end && chapter >= start && chapter <= end;
+    }
+    return false;
+  }).sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0);
 }
 var TRACKING_STATE = "\u8FFD\u8E2A/_tracking-state.json";
 var TRACKING_STATE_READ_LIMIT = 2 * 1024 * 1024;
@@ -916,18 +951,20 @@ async function validateStoryMutation(fs, mutation, signal) {
   return void 0;
 }
 async function decideStoryMutation(exec, next) {
+  if (boundToEnvironment(exec)) return next();
   const fs = exec.agent?.ctx.get("fs");
   if (fs === void 0) return next();
-  const resolved = await storyMutation(exec, fs);
-  if (resolved === void 0) return next();
-  const reason = await validateStoryMutation(fs, resolved.mutation, exec.signal);
-  if (reason !== void 0) return { kind: "deny", reason };
+  const resolvedList = await storyMutations(exec, fs);
+  for (const resolved of resolvedList) {
+    const reason = await validateStoryMutation(fs, resolved.mutation, exec.signal);
+    if (reason !== void 0) return { kind: "deny", reason };
+  }
   return next();
 }
 var ANALYSIS_INPUT = /^输入-(RAW|REUSE)-(\d+)-(\d+)\.md$/u;
 var ANALYSIS_INPUT_RULE = "\u53EA\u5141\u8BB8\u5199\u8C03\u7528\u65B9\u7ED9\u7684 {\u62C6\u6587\u76EE\u5F55}/_analysis_cache/\u8F93\u5165-{\u6279\u6B21ID}.md\uFF08\u6279\u6B21 ID \u5982 RAW-4-6\uFF09\uFF0C\u4E0D\u5199\u5176\u4ED6\u6587\u4EF6\u3002";
 function isFileMutationCall(name2, args) {
-  if (name2 === "write" || name2 === "edit") return true;
+  if (name2 === "write" || name2 === "edit" || name2 === "apply_patch") return true;
   return name2 === "str_replace_editor" && argumentRecord(args)?.command !== "view";
 }
 function displayParent(path) {
@@ -970,15 +1007,26 @@ async function decideChapterExtractorWrite(exec, next) {
   if (ohStoryRoleOfSession(exec.agent?.session) !== "chapter-extractor" || !isFileMutationCall(exec.name, exec.arguments)) {
     return next();
   }
-  const fs = exec.agent?.ctx.get("fs");
+  const fs = boundToEnvironment(exec) ? void 0 : exec.agent?.ctx.get("fs");
   const cwd = exec.agent?.session.header.cwd;
-  const reason = fs === void 0 || cwd === void 0 ? `Oh Story \u963B\u6B62 chapter-extractor \u5199\u5165\uFF1A\u65E0\u6CD5\u786E\u8BA4\u9879\u76EE\u76EE\u5F55\u3002${ANALYSIS_INPUT_RULE}` : await validateAnalysisInputWrite(fs, cwd, mutationPath(exec.name, exec.arguments), exec.signal);
-  return reason === void 0 ? next() : { kind: "deny", reason };
+  if (fs === void 0 || cwd === void 0) {
+    return { kind: "deny", reason: `Oh Story \u963B\u6B62 chapter-extractor \u5199\u5165\uFF1A\u65E0\u6CD5\u786E\u8BA4\u9879\u76EE\u76EE\u5F55\u3002${ANALYSIS_INPUT_RULE}` };
+  }
+  const paths = mutationPaths(exec.name, exec.arguments);
+  if (paths.length === 0) {
+    const reason = await validateAnalysisInputWrite(fs, cwd, void 0, exec.signal);
+    return reason === void 0 ? next() : { kind: "deny", reason };
+  }
+  for (const path of paths) {
+    const reason = await validateAnalysisInputWrite(fs, cwd, path, exec.signal);
+    if (reason !== void 0) return { kind: "deny", reason };
+  }
+  return next();
 }
 var PROSE_INSPECT_LIMIT = 128 * 1024;
 var PROSE_SHORT_WRITE_BYTES = 200;
 var QUOTED_DIALOGUE_LINE = /「[^」]*」|『[^』]*』|【[^】]*】|“[^”]*”|"[^"]*"/gu;
-var TERMINAL_PUNCTUATION = new Set(Array.from('\u3002\uFF01\uFF1F\u2026\u201D\u300F\u300D\uFF09)!?.~\u2014\u3011"'));
+var TERMINAL_PUNCTUATION = new Set(Array.from(`\u3002\uFF01\uFF1F\u2026\u201D\u300F\u300D\uFF09)!?.~\uFF5E\u2014\u3011\uFF3D]}\u300B"\u2019'`));
 var END_SIGNOFF_LINE = /^[-—~～＜<【[（(《\s]*(?:全文完|正文完|全书完|本卷完|完结|完|END|End|end|THE\s+END|The\s+End|the\s+end)[-—~～＞>】\]）)》.。！!\s]*$/u;
 function isSkippableProseLine(line) {
   return line === "" || line.startsWith("#") || line === "---" || /^[-—=*·•\s]+$/u.test(line) || END_SIGNOFF_LINE.test(line);
@@ -991,7 +1039,7 @@ var HARD_DEFECT_PATTERNS = [
     label: "\u53D9\u8FF0\u4E2D\u51FA\u73B0\u751F\u6210\u62D2\u7EDD\u8BED",
     stripDialogue: true
   },
-  { pattern: /[（(](?:此处|以下|这里|下文|后续)?[^）)]{0,10}(?:省略|略去|略过)[^）)]{0,10}[）)]/u, label: "\u51FA\u73B0\u62EC\u53F7\u7701\u7565\u5360\u4F4D\u7B26" },
+  { pattern: /[（(](?:(?:此处|以下|这里|下文|后续)\s*(?:省略|略(?:去|过)?)|(?:省略|略去|略过|下略)|略(?=[）)]|[\s。，,、]))[^）)]{0,12}[）)]/u, label: "\u51FA\u73B0\u62EC\u53F7\u7701\u7565\u5360\u4F4D\u7B26" },
   { pattern: /(?:未完待续|TODO|占位符|placeholder|待补充|此处待填|此处待补)/u, label: "\u51FA\u73B0\u672A\u5B8C\u6210\u5360\u4F4D\u8BCD" },
   {
     pattern: /作为(?:一个)?(?:AI|人工智能|大?语言模型|智能助手|聊天助手)(?:语言模型|大?模型|助手|机器人)?(?=[，,。、；;：:！!？?\s）)」』"】]|我|无法|不能|没法|$)/u,
@@ -999,7 +1047,7 @@ var HARD_DEFECT_PATTERNS = [
     stripDialogue: true
   },
   {
-    pattern: /细纲|(?<!剧)情节点|卷纲|功能标签|目标情绪|字数目标|字数口径|章首钩子|章尾钩子|这章不能说破|本章禁止提前释放|排纲笔记|排纲底稿|任务描述/u,
+    pattern: /细纲|(?<!剧)情节点|卷纲|功能标签|目标情绪|字数目标|字数口径|章首钩子|章尾钩子|这章不能说破|本章禁止提前释放|排纲笔记|排纲底稿|节尾停在哪|结尾承接/u,
     label: "\u53D9\u8FF0\u4E2D\u6CC4\u6F0F\u5199\u4F5C\u5DE5\u7A0B\u8BCD",
     stripDialogue: true
   }
@@ -1083,12 +1131,12 @@ function postWriteReminderText(path, options = {}) {
     ...options.hardDefects !== void 0 && options.hardDefects.length > 0 ? [`\u68C0\u6D4B\u5230\u7591\u4F3C\u786C\u4F24\uFF08${options.hardDefects.join("\uFF1B")}\uFF09\uFF0C\u8BF7\u5728\u6536\u5C3E\u6216\u7EE7\u7EED\u524D\u6838\u67E5\u5E76\u4FEE\u6B63\u6B63\u6587\uFF0C\u52FF\u5C06\u5360\u4F4D\u8BCD\u6216\u5DE5\u7A0B\u8BCD\u7559\u5230\u6210\u7A3F\u3002`] : [],
     "\u6BCF\u6B21\u5199\u5165\u6B63\u6587\u90FD\u4F1A\u51FA\u73B0\u8FD9\u6761\u63D0\u9192\uFF0C\u4E00\u7AE0\u5199\u5230\u4E00\u534A\u65F6\u4E5F\u4F1A\uFF1B\u5B83\u4E0D\u8868\u793A\u672C\u7AE0\u5DF2\u7ECF\u5B8C\u6210\uFF0C\u4E5F\u4E0D\u662F\u4F5C\u8005\u7684\u65B0\u5199\u4F5C\u8981\u6C42\uFF0C\u7EE7\u7EED\u5F53\u524D\u6B65\u9AA4\u5373\u53EF\u3002",
     ...options.trackingUninitialized === true ? [
-      "\u672C\u4E66\u8FD8\u6CA1\u6709 \u8FFD\u8E2A/_tracking-state.json\u3002\u65B0\u4E66\u5199\u7B2C\u4E00\u7AE0\u65F6\uFF0Cdraft \u4E4B\u524D\u5148\u6309 story-long-write workflow-chapter \u5F00\u5934\u7684\u521D\u59CB\u5316\u6B65\u9AA4\u5B8C\u6574\u8BFB\u53D6 references/tracking-initialization.md\uFF0C\u6784\u9020 last_chapter=0 \u7684\u521D\u59CB\u5316\u4E8B\u52A1\u5B58\u4E66\u76EE\u5F55 .story/work/init.json\uFF0C\u8FD0\u884C scripts/tracking_commit.js init\uFF0C\u518D\u8FD0\u884C tracking_commit.js check\uFF0C\u901A\u8FC7\u540E\u5220\u6389 init.json\uFF1B",
+      "\u672C\u4E66\u8FD8\u6CA1\u6709 \u8FFD\u8E2A/_tracking-state.json\u3002\u65B0\u4E66\u5199\u7B2C\u4E00\u7AE0\u65F6\uFF0Cdraft \u4E4B\u524D\u5148\u6309 story-long-write references/flow-drafting.md \u4E0E references/tracking-protocol.md \u7684\u521D\u59CB\u5316\u6B65\u9AA4\uFF0C\u6784\u9020 last_chapter=0 \u7684\u521D\u59CB\u5316\u4E8B\u52A1\u5B58\u4E66\u76EE\u5F55 .story/work/init.json\uFF0C\u8FD0\u884C scripts/tracking_commit.js init\uFF0C\u518D\u8FD0\u884C tracking_commit.js check\uFF0C\u901A\u8FC7\u540E\u5220\u6389 init.json\uFF1B",
       "\u4E66\u91CC\u5728\u672C\u7AE0\u4E4B\u524D\u5DF2\u6709\u6B63\u6587\u65F6\u4E0D\u8981\u521D\u59CB\u5316\uFF0C\u505C\u4E0B\u6765\u6539\u8D70 story-import \u7684\u300C\u65E7\u8FFD\u8E2A\u9879\u76EE\u8FC1\u79FB\u300D\u3002"
     ] : [],
     "\u7B49\u672C\u7AE0\u5199\u5B8C\u6536\u5C3E\u65F6\u518D\u63D0\u4EA4\u8FFD\u8E2A\uFF1A\u65B0\u7AE0\u5148\u7528 story-long-write \u7684 scripts/tracking_commit.js draft \u751F\u6210\u672C\u7AE0\u8349\u7A3F\uFF0C\u586B\u597D\u540E\u6267\u884C scripts/storyctl.js chapter commit\uFF08\u4F5C\u8005\u63A5\u53D7\u5F53\u524D\u957F\u5EA6\u65F6\u7528 chapter accept-current-length\uFF09\uFF1B",
     "\u82E5 commit \u8FD4\u56DE review_required\uFF08\u8F6F\u95E8\u7981\u91CD\u70B9\u590D\u6838\uFF09\uFF0C\u4F18\u5148\u4FEE\u6539\u5BF9\u5E94\u5904\uFF1B\u5982\u786E\u8BA4\u5267\u60C5\u9700\u8981\u4FDD\u7559\uFF0C\u91CD\u65B0\u6267\u884C commit \u5E76\u9644 `--ack <rule-id>:<\u7406\u7531>`\uFF08\u6216 `--ack-all <\u7406\u7531>`\uFF09\u3002",
-    "\u4FEE\u6539\u5DF2\u63D0\u4EA4\u7684\u7AE0\u8282\u6309 workflow-revision \u63D0\u4EA4\u4E00\u6B21 mode=revision \u4E8B\u52A1\uFF1B\u5BFC\u5165\u65E2\u6709\u6B63\u6587\u65F6\u7531 story-import \u5728\u8FC1\u79FB\u540E\u7528 tracking_commit.js init \u7EDF\u4E00\u521D\u59CB\u5316\u3002",
+    "\u4FEE\u6539\u5DF2\u63D0\u4EA4\u7684\u7AE0\u8282\u6309 references/flow-revision.md \u63D0\u4EA4\u4E00\u6B21 mode=revision \u4E8B\u52A1\uFF1B\u5BFC\u5165\u65E2\u6709\u6B63\u6587\u65F6\u7531 story-import \u5728\u8FC1\u79FB\u540E\u7528 tracking_commit.js init \u7EDF\u4E00\u521D\u59CB\u5316\u3002",
     "\u8FFD\u8E2A/_tracking-state.json \u4EE5\u53CA \u4E0A\u4E0B\u6587.md\u3001\u89D2\u8272\u72B6\u6001/\u3001\u4F0F\u7B14.md\u3001\u65F6\u95F4\u7EBF/\u3001\u9010\u7AE0\u8BB0\u5F55/ \u7B49\u6D3E\u751F Tracking \u89C6\u56FE\u53EA\u7531\u8FD9\u4E9B\u811A\u672C\u5199\u5165\uFF0C\u7EDD\u4E0D\u624B\u6539\u3002</oh-story-post-write>"
   ].join("");
 }
@@ -1101,45 +1149,50 @@ function registerOhStoryHooks(context) {
   context.on("tools/post-execute", async (exec, result, next) => {
     const downstream = await next();
     if (result.isError || downstream.kind !== "accept") return downstream;
-    if (ohStoryRoleOfSession(exec.agent?.session) !== void 0) return downstream;
+    if (ohStoryRoleOfSession(exec.agent?.session) !== void 0 || boundToEnvironment(exec)) return downstream;
     const fs = exec.agent?.ctx.get("fs");
-    const resolved = fs === void 0 ? void 0 : await storyMutation(exec, fs);
-    if (fs === void 0 || resolved === void 0) return downstream;
-    const { mutation, book, kind } = resolved;
-    const { root } = mutation;
-    if (!await isPostWriteProseBook(fs, root, book, kind, exec.signal)) return downstream;
-    const longFormTrackingBook = kind === "long" && await isLongFormBook(fs, root, book, exec.signal);
-    const [trackingPresent, importing, hardDefects] = await Promise.all([
-      longFormTrackingBook ? hasTrackingState(fs, root, book, exec.signal) : Promise.resolve(false),
-      longFormTrackingBook ? hasImportSignal(fs, root, book, exec.signal) : Promise.resolve(false),
-      inspectWrittenProse(fs, root, book, mutation.path, kind, exec.signal)
-    ]);
-    if (!longFormTrackingBook && hardDefects.length === 0) return downstream;
-    const trackingUninitialized = longFormTrackingBook && !trackingPresent && !importing;
-    const reminder = createUserMessage({
-      source: {
-        kind: "oh-story-post-write",
-        form: "notice",
-        summary: boundContextSummary(hardDefects.length > 0 ? `\u6B63\u6587 ${mutation.path} \u5DF2\u53D8\u66F4\uFF08\u542B\u786C\u4F24\u63D0\u9192\uFF09` : `\u6B63\u6587 ${mutation.path} \u5DF2\u53D8\u66F4`)
-      },
-      content: [{
-        type: "text",
-        text: postWriteReminderText(mutation.path, {
-          trackingUninitialized,
-          hardDefects,
-          hardDefectsOnly: !longFormTrackingBook
-        })
-      }]
-    });
+    const resolvedList = fs === void 0 ? [] : await storyMutations(exec, fs);
+    if (fs === void 0 || resolvedList.length === 0) return downstream;
+    const reminders = [];
+    for (const resolved of resolvedList) {
+      const { mutation, book, kind } = resolved;
+      const { root } = mutation;
+      if (!await isPostWriteProseBook(fs, root, book, kind, exec.signal)) continue;
+      const longFormTrackingBook = kind === "long" && await isLongFormBook(fs, root, book, exec.signal);
+      const [trackingPresent, importing, hardDefects] = await Promise.all([
+        longFormTrackingBook ? hasTrackingState(fs, root, book, exec.signal) : Promise.resolve(false),
+        longFormTrackingBook ? hasImportSignal(fs, root, book, exec.signal) : Promise.resolve(false),
+        inspectWrittenProse(fs, root, book, mutation.path, kind, exec.signal)
+      ]);
+      if (!longFormTrackingBook && hardDefects.length === 0) continue;
+      const trackingUninitialized = longFormTrackingBook && !trackingPresent && !importing;
+      reminders.push(createUserMessage({
+        source: {
+          kind: "oh-story-post-write",
+          form: "notice",
+          summary: boundContextSummary(hardDefects.length > 0 ? `\u6B63\u6587 ${mutation.path} \u5DF2\u53D8\u66F4\uFF08\u542B\u786C\u4F24\u63D0\u9192\uFF09` : `\u6B63\u6587 ${mutation.path} \u5DF2\u53D8\u66F4`)
+        },
+        content: [{
+          type: "text",
+          text: postWriteReminderText(mutation.path, {
+            trackingUninitialized,
+            hardDefects,
+            hardDefectsOnly: !longFormTrackingBook
+          })
+        }]
+      }));
+    }
+    if (reminders.length === 0) return downstream;
     return {
       ...downstream,
-      additionalContexts: [...downstream.additionalContexts ?? [], reminder]
+      additionalContexts: [...downstream.additionalContexts ?? [], ...reminders]
     };
   });
 }
 
 // src/role-tool.ts
 import { randomUUID } from "node:crypto";
+import { scopeParentOf } from "@deepseek-ai/dsh-scope";
 import { defineTool as defineTool2 } from "@deepseek-ai/dsh-tools";
 
 // src/reference-tool.ts
@@ -1181,7 +1234,7 @@ async function createOhStoryReferenceTool(storySetupRoot = join4(defaultBundledS
   if (references.length === 0) throw new Error("No bundled Oh Story references were found.");
   const paths = references.map((reference) => reference.name);
   const byName = new Map(references.map((reference) => [reference.name, reference.canonicalPath]));
-  return defineTool({
+  return independentTool(defineTool({
     name: OH_STORY_REFERENCE_TOOL_NAME,
     description: "Read one exact, pinned Oh Story story-setup reference bundled with this plugin. This does not resolve project Skills or workspace files.",
     parameters: {
@@ -1214,7 +1267,7 @@ ${value.content}`
       if (path === void 0) throw new Error(`Oh Story reference is not bundled: ${args.reference}`);
       return { reference: args.reference, content: await readFile3(path, "utf8") };
     }
-  });
+  }));
 }
 function bundledReferenceGuard(definition, tools) {
   return (execution) => execution.name === OH_STORY_REFERENCE_TOOL_NAME && tools.get(OH_STORY_REFERENCE_TOOL_NAME, execution.agent) !== definition ? "The pinned Oh Story reference tool was shadowed in this Agent scope." : void 0;
@@ -1225,7 +1278,13 @@ var OH_STORY_ROLE_TOOL_NAME = "oh_story_role";
 var configuredRoleAgents = /* @__PURE__ */ new WeakSet();
 function restrictableRoleTools(tools, agent, requested) {
   if (typeof tools?.get !== "function") return requested;
-  return requested.filter((name2) => tools.get(name2) !== void 0 && tools.get(name2, agent) !== void 0);
+  const expanded = requested.includes("edit") && !requested.includes("apply_patch") ? [...requested, "apply_patch"] : requested;
+  const enclosing = agent === void 0 ? void 0 : scopeParentOf(agent);
+  return expanded.filter((name2) => tools.get(name2, agent) !== void 0 && tools.get(name2, enclosing) !== void 0);
+}
+function assertRoleCanReadProject(role, allowed) {
+  if (!roleTools[role].includes("read") || allowed.includes("read")) return;
+  throw new Error(`Oh Story Role ${role} needs DSH's read tool, but this Session's Agent preset does not provide it. Switch to a preset with file tools (such as standard) and retry.`);
 }
 function configureRoleAgent(agent, role, persona, allow) {
   if (configuredRoleAgents.has(agent)) return;
@@ -1242,7 +1301,6 @@ function configureRoleAgent(agent, role, persona, allow) {
   configuredRoleAgents.add(agent);
 }
 async function startRole(runtime, role, request) {
-  if (!("startActivation" in runtime)) return runtime.start("spawn", request);
   const childId = randomUUID();
   let configured2 = false;
   const unobserve = request.parent.ctx.on("agent/created", ({ agent }) => {
@@ -1251,13 +1309,13 @@ async function startRole(runtime, role, request) {
     configured2 = true;
   }, { global: true });
   try {
-    const task = { parent: request.parent, prompt: request.prompt, maxDepth: request.maxDepth };
     const activation = await runtime.startActivation({
       provider: "spawn",
       label: request.label,
       childId,
-      ...task,
-      request: task,
+      parent: request.parent,
+      prompt: request.prompt,
+      maxDepth: request.maxDepth,
       signal: request.signal,
       delivery: "caller"
     });
@@ -1287,11 +1345,12 @@ var roleTools = {
   "chapter-extractor": ["read", "glob", "grep", "write", "edit"],
   "character-designer": [OH_STORY_REFERENCE_TOOL_NAME, "read", "glob", "grep", "write", "edit"],
   "consistency-checker": [OH_STORY_REFERENCE_TOOL_NAME, "read", "glob", "grep"],
-  "narrative-writer": [OH_STORY_REFERENCE_TOOL_NAME, "read", "glob", "grep", "write", "edit", "bash"],
+  // DSH presets register bash off Windows and pwsh on Windows; the filter keeps whichever the host has.
+  "narrative-writer": [OH_STORY_REFERENCE_TOOL_NAME, "read", "glob", "grep", "write", "edit", "bash", "pwsh"],
   "story-architect": [OH_STORY_REFERENCE_TOOL_NAME, "read", "glob", "grep", "write", "edit"],
   // Oh Story 0.8.2 moved benchmark_style_load's procedure into agent-references/benchmark-style-load.md.
   "story-explorer": [OH_STORY_REFERENCE_TOOL_NAME, "read", "glob", "grep"],
-  "story-researcher": ["read", "glob", "grep", "bash", "write", "web_search", "web_fetch"]
+  "story-researcher": ["read", "glob", "grep", "bash", "pwsh", "write", "web_search", "web_fetch"]
 };
 function roleToolFilter(role) {
   return { allow: roleTools[role] };
@@ -1301,7 +1360,7 @@ function resultText(output) {
 }
 async function createOhStoryRoleTool(subagents, loadedPersonas) {
   const personas = loadedPersonas ?? await loadBundledRolePersonas();
-  return defineTool2({
+  return independentTool(defineTool2({
     name: OH_STORY_ROLE_TOOL_NAME,
     description: "Run one focused Oh Story specialist as a child of the current DSH Agent. The child inherits DSH model, workspace, permissions, lifecycle, and UI.",
     parameters: {
@@ -1335,6 +1394,7 @@ async function createOhStoryRoleTool(subagents, loadedPersonas) {
       const persona = personas.get(args.role);
       if (persona === void 0) throw new Error(`Oh Story Role ${args.role} is not bundled.`);
       const allowed = restrictableRoleTools(exec.agent.ctx.tools, exec.agent, roleToolFilter(args.role).allow);
+      assertRoleCanReadProject(args.role, allowed);
       const runtime = subagents ?? exec.agent.ctx.get("subagents");
       if (runtime === void 0) throw new Error("oh_story_role requires the DSH subagent runtime.");
       const run = await startRole(runtime, args.role, {
@@ -1363,7 +1423,7 @@ async function createOhStoryRoleTool(subagents, loadedPersonas) {
         await run.dispose();
       }
     }
-  });
+  }));
 }
 async function registerOhStoryRoleTool(context) {
   const [personas, referenceDefinition] = await Promise.all([
@@ -1374,21 +1434,17 @@ async function registerOhStoryRoleTool(context) {
   if (context.fiber?.uid === null) return;
   context.tools.register(referenceDefinition);
   context.tools.guard(bundledReferenceGuard(referenceDefinition, context.tools));
-  if ("startActivation" in context.subagents) {
-    context.on("agent/created", ({ agent }) => {
-      const events = agent.session.ownEvents();
-      for (const event of events) observeOhStoryRoleDescriptor(agent.session, event);
-      const role = ohStoryRoleOfSession(agent.session);
-      if (role === void 0) return;
-      const descriptor = events.find((event) => event.type === "subagent/descriptor")?.data;
-      if (typeof descriptor?.persona === "string" && descriptor.toolFilter !== void 0) return;
-      const persona = personas.get(role);
-      if (persona === void 0) return;
-      const tools = agent.ctx.get("tools");
-      const allow = restrictableRoleTools(tools, agent, roleToolFilter(role).allow);
-      configureRoleAgent(agent, role, persona, allow);
-    });
-  }
+  context.on("agent/created", ({ agent }) => {
+    const events = agent.session.ownEvents();
+    for (const event of events) observeOhStoryRoleDescriptor(agent.session, event);
+    const role = ohStoryRoleOfSession(agent.session);
+    if (role === void 0) return;
+    const persona = personas.get(role);
+    if (persona === void 0) return;
+    const tools = agent.ctx.get("tools");
+    const allow = restrictableRoleTools(tools, agent, roleToolFilter(role).allow);
+    configureRoleAgent(agent, role, persona, allow);
+  });
   let dispose;
   const mount = () => {
     dispose ??= context.tools.register(definition);
@@ -1470,7 +1526,7 @@ function intentMessage(intent) {
   return `\u5DF2\u628A ${intent.action} \u754C\u9762\u610F\u56FE\u53D1\u9001\u5230 ${intent.episode} \u751F\u4EA7\u5DE5\u4F5C\u53F0\u3002`;
 }
 function createOhStoryProductionTool() {
-  return defineTool3({
+  return independentTool(defineTool3({
     name: OH_STORY_PRODUCTION_TOOL_NAME,
     description: "Operate the native oh-story short-drama production projection in the current DSH Session. It can open or focus semantic production targets, set an explicit shot order, or track a job the Agent is actually executing. It never controls cosmetic canvas layout, generates media, changes creator documents, or counts as creator confirmation for paid production.",
     parameters: {
@@ -1501,7 +1557,7 @@ function createOhStoryProductionTool() {
       const intent = validateProductionIntent(args);
       return Promise.resolve({ action: intent.action, episode: intent.episode, message: intentMessage(intent) });
     }
-  });
+  }));
 }
 function registerOhStoryProductionTool(context) {
   context.tools.register(createOhStoryProductionTool());
@@ -1991,6 +2047,7 @@ var VISIBLE_TEXT_FILES = /* @__PURE__ */ new Set([
   "probe.json",
   "transcript.json",
   "measure.json",
+  "plan.json",
   // Legacy pre-0.8.0 artifacts (kept read-compatible for existing projects)
   "recap_run_manifest.json",
   "recap_phase.json",
@@ -2035,6 +2092,7 @@ var ARTIFACT_META = {
   "probe.json": { label: "\u5A92\u4F53\u63A2\u6D4B", kind: "manifest" },
   "transcript.json": { label: "\u539F\u58F0\u8F6C\u5199", kind: "subtitle" },
   "measure.json": { label: "\u914D\u97F3\u5B9E\u6D4B", kind: "quality" },
+  "plan.json": { label: "\u914D\u955C\u62A5\u544A", kind: "quality" },
   "recap_run_manifest.json": { label: "\u8FD0\u884C\u6E05\u5355", kind: "manifest" },
   "recap_phase.json": { label: "\u9636\u6BB5\u8D26\u672C", kind: "manifest" },
   "agent_narration_brief.md": { label: "\u89E3\u8BF4 Brief", kind: "plan" },
@@ -2575,7 +2633,6 @@ var PREVIEW_FILE_LIMIT = 32 * 1024 * 1024;
 var PREVIEW_TOKEN_TTL_SECONDS = 24 * 3600;
 var PREVIEW_TOKEN_BUCKET_SECONDS = 12 * 3600;
 var WORKBENCH_CSS_API_PATH = "/api/oh-story/workbench.css";
-var WORKBENCH_CSS_FALLBACK_PATH = "/oh-story/workbench.css";
 var cachedWorkbenchStylesheet;
 var workbenchStylesheetInFlight;
 var videoPreflightCache;
@@ -3473,7 +3530,9 @@ function previewContentSecurityPolicy(assets) {
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'none'",
-    "frame-ancestors 'self' http://127.0.0.1:* http://localhost:* https://127.0.0.1:* https://localhost:* http://[::1]:* https://[::1]:*"
+    // CSP host-sources cannot name an IPv6 literal: Chrome rejects `[::1]` with a console error
+    // and ignores it, so listing it never admitted an IPv6 parent anyway.
+    "frame-ancestors 'self' http://127.0.0.1:* http://localhost:* https://127.0.0.1:* https://localhost:*"
   ].join("; ");
 }
 function previewSecurityHeaders(request, protocol = "http:") {
@@ -3592,27 +3651,6 @@ function errorToFetchResponse(context, error) {
   if (mapped === void 0) context.logger("oh-story").error("workspace route failed", error);
   return jsonResponse(mapped?.status ?? 500, { error: mapped?.message ?? "Oh Story workspace operation failed." });
 }
-function assertAdmittedWorkspaceRequest(context, request, options) {
-  const connection = context.get("connection");
-  if (connection !== void 0) {
-    const admission = connection.admit(request);
-    if ("rejection" in admission) {
-      throw new WorkspaceHttpError(
-        admission.rejection,
-        admission.rejection === 401 ? "\u9700\u8981\u901A\u8FC7 DSH \u767B\u5F55\u9A8C\u8BC1\u3002" : "\u8BF7\u6C42\u6765\u6E90\u4E0D\u53D7\u4FE1\u4EFB\u3002"
-      );
-    }
-    const peer = admission.peer;
-    if (peer?.principal !== void 0 && peer.principal.kind !== "owner") {
-      throw new WorkspaceHttpError(403, "\u4EC5\u5DE5\u4F5C\u533A\u6240\u6709\u8005\u53EF\u8BBF\u95EE\u521B\u4F5C\u5DE5\u4F5C\u53F0\u63A5\u53E3\u3002");
-    }
-    return;
-  }
-  const webServer = context.get("webServer");
-  if (!isTrustedWorkspaceRequest(request, options.trustedHosts ?? [], webServer?.host, webServer?.protocol ?? "http:")) {
-    throw new WorkspaceHttpError(403, "\u8BF7\u6C42\u6765\u6E90\u4E0D\u53D7\u4FE1\u4EFB\u3002");
-  }
-}
 async function handleStylesheetFetch(request) {
   const asset = await loadWorkbenchStylesheet();
   if (asset.bytes.byteLength === 0) {
@@ -3730,32 +3768,7 @@ async function handleApiFetch(context, routeName, request, options, previewSecre
     return errorToFetchResponse(context, error);
   }
 }
-async function nodeRequestToFetch(request, url, signal, maxBytes) {
-  const method = request.method ?? "GET";
-  const headers = new Headers();
-  for (const [key, value] of Object.entries(request.headers)) {
-    if (typeof value === "string") headers.append(key, value);
-    else if (Array.isArray(value)) for (const item of value) headers.append(key, item);
-  }
-  if (method === "GET" || method === "HEAD") {
-    return new Request(url, { method, headers, signal });
-  }
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of request) {
-    const value = Buffer.from(chunk);
-    size += value.byteLength;
-    if (size > maxBytes) throw new WorkspaceHttpError(413, "\u8BF7\u6C42\u5185\u5BB9\u8FC7\u5927\u3002");
-    chunks.push(value);
-  }
-  return new Request(url, {
-    method,
-    headers,
-    body: Buffer.concat(chunks),
-    signal
-  });
-}
-async function handle(context, request, response, options, previewSecret) {
+async function handleGamePreview(context, request, response, options, previewSecret) {
   const abortController = new AbortController();
   response.once("close", () => {
     if (!response.writableEnded) abortController.abort();
@@ -3763,37 +3776,27 @@ async function handle(context, request, response, options, previewSecret) {
   const { signal } = abortController;
   try {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
-    const gamePreview = url.pathname.startsWith("/oh-story/game-preview/");
-    if (gamePreview) {
-      if (request.method !== "GET" && request.method !== "HEAD") {
-        send(response, 405, { error: "Method not allowed." });
-        return;
-      }
-      const parsed = parsePreviewTarget(url.pathname, previewSecret);
-      const webServer = context.get("webServer");
-      const protocol = webServer?.protocol ?? "http:";
-      const trusted = parsed.verified.host !== void 0 ? isBoundPreviewAssetRequest(request, parsed.verified.host, protocol) : isTrustedPreviewAssetRequest(request, options.trustedHosts ?? [], webServer?.host, protocol);
-      if (!trusted) {
-        throw new WorkspaceHttpError(403, "\u8BF7\u6C42\u6765\u6E90\u4E0D\u53D7\u4FE1\u4EFB\u3002");
-      }
-      const asset = await resolvePreviewAsset(context, parsed, signal);
-      await sendPreviewAsset(request, response, asset, signal, protocol);
-      return;
-    }
-    assertAdmittedWorkspaceRequest(context, request, options);
-    const prefix = "/oh-story/";
-    if (!url.pathname.startsWith(prefix)) {
+    if (!url.pathname.startsWith("/oh-story/game-preview/")) {
       send(response, 404, { error: "Oh Story route not found." });
       return;
     }
-    const routeName = url.pathname.slice(prefix.length);
-    const fetchRequest = await nodeRequestToFetch(request, url, signal, options.maxBytes * 6 + 1024);
-    const fetchResponse = await handleApiFetch(context, routeName, fetchRequest, options, previewSecret);
-    await writeFetchResponseToNode(request, response, fetchResponse, signal);
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      send(response, 405, { error: "Method not allowed." });
+      return;
+    }
+    const parsed = parsePreviewTarget(url.pathname, previewSecret);
+    const webServer = context.get("webServer");
+    const protocol = webServer?.protocol ?? "http:";
+    const trusted = parsed.verified.host !== void 0 ? isBoundPreviewAssetRequest(request, parsed.verified.host, protocol) : isTrustedPreviewAssetRequest(request, options.trustedHosts ?? [], webServer?.host, protocol);
+    if (!trusted) {
+      throw new WorkspaceHttpError(403, "\u8BF7\u6C42\u6765\u6E90\u4E0D\u53D7\u4FE1\u4EFB\u3002");
+    }
+    const asset = await resolvePreviewAsset(context, parsed, signal);
+    await sendPreviewAsset(request, response, asset, signal, protocol);
   } catch (error) {
     if (response.writableEnded || response.destroyed) return;
     const mapped = error instanceof WorkspaceHttpError ? error : mapFsError(error);
-    if (mapped === void 0) context.logger("oh-story").error("workspace route failed", error);
+    if (mapped === void 0) context.logger("oh-story").error("game preview route failed", error);
     send(response, mapped?.status ?? 500, { error: mapped?.message ?? "Oh Story workspace operation failed." });
   }
 }
@@ -3846,15 +3849,12 @@ function buildConnectionFetchRoutes(context, options, previewSecret) {
 function registerWorkspaceRoute(context, options) {
   const previewSecret = options.previewTokenSecret ?? createPreviewTokenSecret();
   const fetchRoutes = buildConnectionFetchRoutes(context, options, previewSecret);
-  let mountedOnConnection = false;
   void loadWorkbenchStylesheet().catch(() => void 0);
   const registerFetchRoutesOn = (conn) => {
     const fetchService = conn.fetch;
     if (fetchService === void 0 || typeof fetchService.register !== "function") return void 0;
     const disposers = fetchRoutes.map((route) => fetchService.register(route));
-    mountedOnConnection = true;
     return async () => {
-      mountedOnConnection = false;
       await Promise.all(disposers.map((dispose) => Promise.resolve(dispose()).catch(() => void 0)));
     };
   };
@@ -3868,21 +3868,29 @@ function registerWorkspaceRoute(context, options) {
   }
   if (typeof context.on === "function") {
     context.on("webserver/index-inject", (table) => {
-      const apiPrefix = mountedOnConnection ? "api/oh-story" : "oh-story";
-      const baseHref = `${apiPrefix}/workbench.css`;
+      const baseHref = "api/oh-story/workbench.css";
       const href = cachedWorkbenchStylesheet !== void 0 ? `${baseHref}?v=${cachedWorkbenchStylesheet.version}` : baseHref;
       table.push({
         kind: "html",
         placement: "head",
-        html: `<link id="oh-story-workbench-css" rel="stylesheet" href="${href}" data-oh-story-api-prefix="${apiPrefix}">`
+        html: `<link id="oh-story-workbench-css" rel="stylesheet" href="${href}">`
       });
+    });
+    context.on("webserver/request", async (request, response, next) => {
+      const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
+      if (!pathname.startsWith("/oh-story/game-preview/")) {
+        await next();
+        return;
+      }
+      await handleGamePreview(context, request, response, options, previewSecret);
     });
   }
   context.effect(() => {
     const disposeWeb = context.webServer.register({
       kind: "prefix",
-      path: "/oh-story",
-      handler: (request, response) => handle(context, request, response, options, previewSecret)
+      path: "/oh-story/game-preview",
+      auth: "anonymous",
+      handler: (request, response) => handleGamePreview(context, request, response, options, previewSecret)
     });
     const directConn = typeof context.inject === "function" ? void 0 : context.get("connection");
     const disposeConn = directConn !== void 0 ? registerFetchRoutesOn(directConn) : void 0;
@@ -3947,7 +3955,6 @@ export {
   OH_STORY_ROLE_NAMES,
   OH_STORY_ROLE_TOOL_NAME,
   WORKBENCH_CSS_API_PATH,
-  WORKBENCH_CSS_FALLBACK_PATH,
   apply,
   bundledReferenceGuard,
   createDramaSkillProvider,

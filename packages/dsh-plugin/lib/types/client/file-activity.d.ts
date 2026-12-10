@@ -61,6 +61,12 @@ export declare function fileActivityLabel(path: string | undefined): string | un
  * work, otherwise the first of 小说, 短剧, 游戏, 视频 that does.
  */
 export declare function initialWorkbenchMode(current: WorkbenchMode, files: readonly WorkspaceFilePath[], games: readonly unknown[], videos: readonly unknown[]): WorkbenchMode;
+/**
+ * The workbench that holds work, preferring the current one, or `undefined`
+ * while the workspace holds no creative work at all. A blank workspace has no
+ * answer yet: the caller keeps waiting instead of settling on the default.
+ */
+export declare function workbenchWithWork(current: WorkbenchMode, files: readonly WorkspaceFilePath[], games: readonly unknown[], videos: readonly unknown[]): WorkbenchMode | undefined;
 /** Choose the first useful document when a creative workbench opens. */
 export declare function preferredWorkbenchFile(files: readonly WorkspaceFilePath[], mode: WorkbenchMode): string | undefined;
 export interface AdjacentStoryChapters {

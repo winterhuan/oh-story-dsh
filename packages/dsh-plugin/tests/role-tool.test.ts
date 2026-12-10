@@ -1,7 +1,8 @@
 import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { Agent } from "@deepseek-ai/dsh-agent";
-import type { Session } from "@deepseek-ai/dsh-session";
+import { bindScopeParent, type ScopeKey } from "@deepseek-ai/dsh-scope";
+import type { Session, SessionId } from "@deepseek-ai/dsh-session";
 import type { ToolExecution, ToolRunContext, ToolRuntime } from "@deepseek-ai/dsh-tools";
 import { describe, expect, it, vi } from "vitest";
 import { ohStoryRoleLabel, ohStoryRoleOfSession } from "../src/role-identity.js";
@@ -13,8 +14,85 @@ import {
   OH_STORY_REFERENCE_TOOL_NAME
 } from "../src/reference-tool.js";
 
-function roleSubagents(start: unknown): OhStoryRoleSubagents {
-  return { start } as unknown as OhStoryRoleSubagents;
+function createRoleHarness(
+  options: {
+    readonly output?: readonly { readonly type: "text"; readonly text: string }[];
+    readonly stopReason?: "completed" | "max-tokens";
+    readonly diagnostic?: string;
+    readonly availableTools?: (name: string, scope?: ScopeKey) => unknown;
+  } = {}
+) {
+  const dispose = vi.fn(async () => {});
+  const section = vi.fn();
+  const restrict = vi.fn();
+  const childSession = { header: { cwd: "/books/demo" } } as unknown as Session;
+  const listeners: Array<(payload: { readonly agent: Agent }) => void> = [];
+  const getTool = vi.fn(options.availableTools ?? presetScopedTools());
+  const startActivation = vi.fn(async (spec: { readonly childId: SessionId }) => {
+    const childAgent = {
+      id: spec.childId,
+      session: childSession,
+      ctx: {
+        get: (key: string) => key === "systemPrompt"
+          ? { section, getSectionOrder: () => 10 }
+          : key === "tools"
+            ? { restrict, get: getTool }
+            : undefined
+      }
+    } as unknown as Agent;
+    bindScopeParent(childAgent, presetScope);
+    for (const listener of listeners) listener({ agent: childAgent });
+    return {
+      childId: spec.childId,
+      result: Promise.resolve({
+        output: options.output ?? [{ type: "text", text: "ok" }],
+        stopReason: options.stopReason ?? "completed",
+        ...(options.diagnostic === undefined ? {} : { diagnostic: options.diagnostic })
+      }),
+      dispose
+    };
+  });
+  const agent = {
+    ctx: {
+      tools: { get: getTool },
+      on: (_event: string, listener: (payload: { readonly agent: Agent }) => void) => {
+        listeners.push(listener);
+        return () => {
+          const index = listeners.indexOf(listener);
+          if (index >= 0) listeners.splice(index, 1);
+        };
+      }
+    }
+  } as unknown as Agent;
+  bindScopeParent(agent, presetScope);
+  return {
+    agent,
+    childSession,
+    dispose,
+    section,
+    restrict,
+    startActivation,
+    subagents: { startActivation } as unknown as OhStoryRoleSubagents
+  };
+}
+
+/** The Agent preset scope every harness Agent is bound under, as DSH's preset registry binds them. */
+const presetScope: ScopeKey = {};
+
+/**
+ * Tool lookup shaped like DSH Web (#167): the global view holds only plugin tools, while
+ * the fs, search, and shell tools are registered inside the Agent preset's scope, so they
+ * resolve for the preset and every Agent under it. A POSIX preset registers bash; a
+ * Windows one registers pwsh. `agentOwn` tools exist only in each Agent's own scope.
+ */
+function presetScopedTools(shell: "bash" | "pwsh" = "bash", agentOwn: readonly string[] = []) {
+  const globalTools = new Set<string>([OH_STORY_REFERENCE_TOOL_NAME, OH_STORY_ROLE_TOOL_NAME]);
+  const presetTools = new Set<string>(["read", "glob", "grep", "write", "edit", "apply_patch", shell, "web_search", "web_fetch"]
+    .filter((name) => !agentOwn.includes(name)));
+  return (name: string, scope?: ScopeKey): unknown =>
+    globalTools.has(name)
+    || (scope !== undefined && presetTools.has(name))
+    || (scope !== undefined && scope !== presetScope && agentOwn.includes(name)) ? {} : undefined;
 }
 
 const roleRoot = resolve(import.meta.dirname, "../../knowledge/oh-story/roles");
@@ -35,12 +113,14 @@ const UPSTREAM_TOOLS: Readonly<Record<string, string>> = {
  *   story-setup/references/agent-references, which upstream reads with Read
  *   from the deployed skill directory and DSH serves as pinned plugin resources;
  * - web_search and web_fetch for story-researcher, whose body falls back to
- *   WebSearch/webReader when CDP is unavailable.
+ *   WebSearch/webReader when CDP is unavailable;
+ * - pwsh beside bash, because DSH presets register pwsh instead of bash on Windows.
  */
-function pluginExtras(role: string, body: string): readonly string[] {
+function pluginExtras(role: string, body: string, tools: readonly string[]): readonly string[] {
   return [
     ...body.includes("agent-references") ? [OH_STORY_REFERENCE_TOOL_NAME] : [],
-    ...role === "story-researcher" ? ["web_search", "web_fetch"] : []
+    ...role === "story-researcher" ? ["web_search", "web_fetch"] : [],
+    ...tools.includes("bash") ? ["pwsh"] : []
   ];
 }
 
@@ -69,10 +149,10 @@ describe("native Oh Story Role tool", () => {
     });
     expect(roleToolFilter("story-explorer")).toEqual({ allow: [OH_STORY_REFERENCE_TOOL_NAME, "read", "glob", "grep"] });
     expect(roleToolFilter("narrative-writer")).toEqual({
-      allow: [OH_STORY_REFERENCE_TOOL_NAME, "read", "glob", "grep", "write", "edit", "bash"]
+      allow: [OH_STORY_REFERENCE_TOOL_NAME, "read", "glob", "grep", "write", "edit", "bash", "pwsh"]
     });
     expect(roleToolFilter("story-researcher")).toEqual({
-      allow: ["read", "glob", "grep", "bash", "write", "web_search", "web_fetch"]
+      allow: ["read", "glob", "grep", "bash", "pwsh", "write", "web_search", "web_fetch"]
     });
   });
 
@@ -89,7 +169,7 @@ describe("native Oh Story Role tool", () => {
       expect(tools.length, role).toBeGreaterThan(0);
       const allow = roleToolFilter(role).allow;
       expect(new Set(allow).size, role).toBe(allow.length);
-      expect([...allow].sort(), role).toEqual([...tools, ...pluginExtras(role, source.slice(match![0].length))].sort());
+      expect([...allow].sort(), role).toEqual([...tools, ...pluginExtras(role, source.slice(match![0].length), tools)].sort());
       for (const tool of disallowed) expect(allow, `${role} must not get ${tool}`).not.toContain(tool);
     }
   });
@@ -98,23 +178,17 @@ describe("native Oh Story Role tool", () => {
     // Oh Story 0.8.0: tools [Read, Glob, Grep, Write, Edit], disallowedTools [Bash].
     expect(roleToolFilter("chapter-extractor")).toEqual({ allow: ["read", "glob", "grep", "write", "edit"] });
     expect(roleToolFilter("chapter-extractor").allow).not.toContain("bash");
+    expect(roleToolFilter("chapter-extractor").allow).not.toContain("pwsh");
   });
 
   it("labels each child with its Role and records it on the child Session", async () => {
-    const session = { header: { cwd: "/books/demo" } } as unknown as Session;
-    const start = vi.fn(async () => ({
-      id: "role-run-extractor",
-      localAgent: { session },
-      result: Promise.resolve({ output: [{ type: "text", text: "BATCH_WRITTEN" }], stopReason: "completed" as const }),
-      dispose: vi.fn(async () => {})
-    }));
-    const agent = { ctx: { tools: { get: vi.fn(() => ({})) } } } as unknown as Agent;
+    const harness = createRoleHarness({ output: [{ type: "text", text: "BATCH_WRITTEN" }] });
     const callId = "call-extractor" as ToolRunContext["callId"];
-    const tool = await createOhStoryRoleTool(roleSubagents(start));
+    const tool = await createOhStoryRoleTool(harness.subagents);
     const execute = tool.execute as (args: { readonly role: "chapter-extractor"; readonly prompt: string }, exec: ToolRunContext) => Promise<unknown>;
-    expect(ohStoryRoleOfSession(session)).toBeUndefined();
+    expect(ohStoryRoleOfSession(harness.childSession)).toBeUndefined();
     await execute({ role: "chapter-extractor", prompt: "批次 RAW-4-6" }, {
-      agent,
+      agent: harness.agent,
       signal: new AbortController().signal,
       callId,
       rootCallId: callId,
@@ -124,34 +198,22 @@ describe("native Oh Story Role tool", () => {
       deferContext: vi.fn(),
       concludeTurn: vi.fn()
     });
-    expect(start).toHaveBeenCalledWith("spawn", expect.objectContaining({
-      label: ohStoryRoleLabel("chapter-extractor"),
-      toolFilter: { allow: ["read", "glob", "grep", "write", "edit"] }
+    expect(harness.startActivation).toHaveBeenCalledWith(expect.objectContaining({
+      provider: "spawn",
+      label: ohStoryRoleLabel("chapter-extractor")
     }));
-    expect(ohStoryRoleOfSession(session)).toBe("chapter-extractor");
+    expect(harness.restrict).toHaveBeenCalledWith({ allow: ["read", "glob", "grep", "write", "edit", "apply_patch"] });
+    expect(ohStoryRoleOfSession(harness.childSession)).toBe("chapter-extractor");
   });
 
   it("runs the selected exact persona with least-privilege tools and disposes it", async () => {
-    const dispose = vi.fn(async () => {});
-    const start = vi.fn(async () => ({
-      id: "role-run-1",
-      result: Promise.resolve({
-        output: [{ type: "text", text: "研究结果" }],
-        stopReason: "completed" as const
-      }),
-      dispose
-    }));
-    const agent = {
-      ctx: {
-        tools: { get: vi.fn(() => ({})) }
-      }
-    } as unknown as Agent;
+    const harness = createRoleHarness({ output: [{ type: "text", text: "研究结果" }] });
     const signal = new AbortController().signal;
     const callId = "call-1" as ToolRunContext["callId"];
-    const tool = await createOhStoryRoleTool(roleSubagents(start));
+    const tool = await createOhStoryRoleTool(harness.subagents);
     const execute = tool.execute as (args: { readonly role: "narrative-writer"; readonly prompt: string }, exec: ToolRunContext) => Promise<unknown>;
     const result = await execute({ role: "narrative-writer", prompt: "根据给定材料起草一段正文" }, {
-      agent,
+      agent: harness.agent,
       signal,
       callId,
       rootCallId: callId,
@@ -161,38 +223,33 @@ describe("native Oh Story Role tool", () => {
       deferContext: vi.fn(),
       concludeTurn: vi.fn()
     });
-    expect(start).toHaveBeenCalledWith("spawn", expect.objectContaining({
+    expect(harness.startActivation).toHaveBeenCalledWith(expect.objectContaining({
+      provider: "spawn",
       label: "oh-story:narrative-writer",
-      parent: agent,
-      persona: expect.stringContaining("OH_STORY_DSH_ROLE:narrative-writer"),
-      toolFilter: { allow: [OH_STORY_REFERENCE_TOOL_NAME, "read", "glob", "grep", "write", "edit", "bash"] },
+      parent: harness.agent,
       maxDepth: 1,
       signal
     }));
-    expect(result).toMatchObject({ role: "narrative-writer", runId: "role-run-1" });
-    expect(dispose).toHaveBeenCalledOnce();
+    expect(harness.section).toHaveBeenCalledWith(expect.objectContaining({
+      text: expect.stringContaining("OH_STORY_DSH_ROLE:narrative-writer")
+    }));
+    expect(harness.restrict).toHaveBeenCalledWith({
+      allow: [OH_STORY_REFERENCE_TOOL_NAME, "read", "glob", "grep", "write", "edit", "bash", "apply_patch"]
+    });
+    expect(result).toMatchObject({ role: "narrative-writer", runId: expect.any(String) });
+    expect(harness.dispose).toHaveBeenCalledOnce();
   });
 
   it("removes unavailable bundled-reference access instead of promising unreadable Role references", async () => {
-    const dispose = vi.fn(async () => {});
-    const start = vi.fn(async () => ({
-      id: "role-run-no-reference",
-      result: Promise.resolve({
-        output: [{ type: "text", text: "降级结果" }],
-        stopReason: "completed" as const
-      }),
-      dispose
-    }));
-    const agent = {
-      ctx: {
-        tools: { get: vi.fn((name: string) => name === OH_STORY_REFERENCE_TOOL_NAME ? undefined : {}) }
-      }
-    } as unknown as Agent;
+    const harness = createRoleHarness({
+      output: [{ type: "text", text: "降级结果" }],
+      availableTools: (name, scope) => name === OH_STORY_REFERENCE_TOOL_NAME ? undefined : presetScopedTools()(name, scope)
+    });
     const callId = "call-no-reference" as ToolRunContext["callId"];
-    const tool = await createOhStoryRoleTool(roleSubagents(start));
+    const tool = await createOhStoryRoleTool(harness.subagents);
     const execute = tool.execute as (args: { readonly role: "narrative-writer"; readonly prompt: string }, exec: ToolRunContext) => Promise<unknown>;
     await execute({ role: "narrative-writer", prompt: "不读取不可达资源" }, {
-      agent,
+      agent: harness.agent,
       signal: new AbortController().signal,
       callId,
       rootCallId: callId,
@@ -202,19 +259,19 @@ describe("native Oh Story Role tool", () => {
       deferContext: vi.fn(),
       concludeTurn: vi.fn()
     });
-    expect(start).toHaveBeenCalledWith("spawn", expect.objectContaining({
-      toolFilter: { allow: ["read", "glob", "grep", "write", "edit", "bash"] }
-    }));
-    expect(dispose).toHaveBeenCalledOnce();
+    expect(harness.restrict).toHaveBeenCalledWith({
+      allow: ["read", "glob", "grep", "write", "edit", "bash", "apply_patch"]
+    });
+    expect(harness.dispose).toHaveBeenCalledOnce();
   });
 
   it("reads only pinned references and rejects path escape or scoped shadowing", async () => {
     const storySetupRoot = resolve(import.meta.dirname, "../../knowledge/oh-story/skills/story-setup");
     const definition = await createOhStoryReferenceTool(storySetupRoot);
-    const reference = "story-setup/references/agent-references/writing-craft.md";
+    const reference = "story-setup/references/agent-references/flow-drafting.md";
     const result = await definition.execute({ reference }, {} as ToolRunContext) as { readonly reference: string; readonly content: string };
     expect(result.reference).toBe(reference);
-    expect(result.content).toBe(await readFile(resolve(storySetupRoot, "references/agent-references/writing-craft.md"), "utf8"));
+    expect(result.content).toBe(await readFile(resolve(storySetupRoot, "references/agent-references/flow-drafting.md"), "utf8"));
     await expect(definition.execute({ reference: "story-setup/references/agent-references/../../SKILL.md" }, {} as ToolRunContext))
       .rejects.toThrow(/must be one of/u);
 
@@ -226,22 +283,16 @@ describe("native Oh Story Role tool", () => {
   });
 
   it("fails closed and still disposes an incomplete role run", async () => {
-    const dispose = vi.fn(async () => {});
-    const start = vi.fn(async () => ({
-      id: "role-run-2",
-      result: Promise.resolve({ output: [], stopReason: "max-tokens" as const, diagnostic: "truncated" }),
-      dispose
-    }));
-    const agent = {
-      ctx: {
-        tools: { get: vi.fn(() => undefined) }
-      }
-    } as unknown as Agent;
+    const harness = createRoleHarness({
+      output: [],
+      stopReason: "max-tokens",
+      diagnostic: "truncated"
+    });
     const callId = "call-2" as ToolRunContext["callId"];
-    const tool = await createOhStoryRoleTool(roleSubagents(start));
+    const tool = await createOhStoryRoleTool(harness.subagents);
     const execute = tool.execute as (args: { readonly role: "story-explorer"; readonly prompt: string }, exec: ToolRunContext) => Promise<unknown>;
     await expect(execute({ role: "story-explorer", prompt: "查询伏笔" }, {
-      agent,
+      agent: harness.agent,
       signal: new AbortController().signal,
       callId,
       rootCallId: callId,
@@ -251,7 +302,68 @@ describe("native Oh Story Role tool", () => {
       deferContext: vi.fn(),
       concludeTurn: vi.fn()
     })).rejects.toThrow(/max-tokens.*truncated/u);
-    expect(start).toHaveBeenCalledWith("spawn", expect.objectContaining({ toolFilter: { allow: [] } }));
-    expect(dispose).toHaveBeenCalledOnce();
+    expect(harness.restrict).toHaveBeenCalledWith({ allow: [OH_STORY_REFERENCE_TOOL_NAME, "read", "glob", "grep"] });
+    expect(harness.dispose).toHaveBeenCalledOnce();
+  });
+
+  it("grants the Windows preset's pwsh where bash is absent", async () => {
+    const harness = createRoleHarness({ availableTools: presetScopedTools("pwsh") });
+    const callId = "call-windows" as ToolRunContext["callId"];
+    const tool = await createOhStoryRoleTool(harness.subagents);
+    const execute = tool.execute as (args: { readonly role: "narrative-writer"; readonly prompt: string }, exec: ToolRunContext) => Promise<unknown>;
+    await execute({ role: "narrative-writer", prompt: "在 Windows 上起草正文" }, {
+      agent: harness.agent,
+      signal: new AbortController().signal,
+      callId,
+      rootCallId: callId,
+      name: OH_STORY_ROLE_TOOL_NAME,
+      arguments: {},
+      token: Symbol("tool") as ToolRunContext["token"],
+      deferContext: vi.fn(),
+      concludeTurn: vi.fn()
+    });
+    expect(harness.restrict).toHaveBeenCalledWith({
+      allow: [OH_STORY_REFERENCE_TOOL_NAME, "read", "glob", "grep", "write", "edit", "pwsh", "apply_patch"]
+    });
+  });
+
+  it("leaves an Agent's own-scope tools out of the allow list, which DSH would reject", async () => {
+    const harness = createRoleHarness({ availableTools: presetScopedTools("bash", ["grep"]) });
+    const callId = "call-own-scope" as ToolRunContext["callId"];
+    const tool = await createOhStoryRoleTool(harness.subagents);
+    const execute = tool.execute as (args: { readonly role: "story-explorer"; readonly prompt: string }, exec: ToolRunContext) => Promise<unknown>;
+    await execute({ role: "story-explorer", prompt: "查询伏笔" }, {
+      agent: harness.agent,
+      signal: new AbortController().signal,
+      callId,
+      rootCallId: callId,
+      name: OH_STORY_ROLE_TOOL_NAME,
+      arguments: {},
+      token: Symbol("tool") as ToolRunContext["token"],
+      deferContext: vi.fn(),
+      concludeTurn: vi.fn()
+    });
+    expect(harness.restrict).toHaveBeenCalledWith({ allow: [OH_STORY_REFERENCE_TOOL_NAME, "read", "glob"] });
+  });
+
+  it("refuses to start a project-reading Role when the preset gives no read tool", async () => {
+    const harness = createRoleHarness({
+      availableTools: (name) => name === OH_STORY_REFERENCE_TOOL_NAME ? {} : undefined
+    });
+    const callId = "call-no-read" as ToolRunContext["callId"];
+    const tool = await createOhStoryRoleTool(harness.subagents);
+    const execute = tool.execute as (args: { readonly role: "consistency-checker"; readonly prompt: string }, exec: ToolRunContext) => Promise<unknown>;
+    await expect(execute({ role: "consistency-checker", prompt: "检查第 1 章" }, {
+      agent: harness.agent,
+      signal: new AbortController().signal,
+      callId,
+      rootCallId: callId,
+      name: OH_STORY_ROLE_TOOL_NAME,
+      arguments: {},
+      token: Symbol("tool") as ToolRunContext["token"],
+      deferContext: vi.fn(),
+      concludeTurn: vi.fn()
+    })).rejects.toThrow(/consistency-checker needs DSH's read tool/u);
+    expect(harness.startActivation).not.toHaveBeenCalled();
   });
 });
