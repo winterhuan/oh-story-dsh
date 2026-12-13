@@ -706,10 +706,14 @@ function ohStoryRoleOfSession(session) {
 
 // src/tool-environment.ts
 function independentTool(definition) {
-  return Object.assign(definition, { environment: "independent" });
+  return Object.assign(definition, {
+    environment: "independent",
+    host: "independent"
+  });
 }
 function boundToEnvironment(exec) {
-  return exec.environment !== void 0;
+  const targeted = exec;
+  return targeted.host !== void 0 || targeted.environment !== void 0;
 }
 
 // src/native-hooks.ts

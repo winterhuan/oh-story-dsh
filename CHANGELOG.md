@@ -11,9 +11,14 @@
 
 ## [Unreleased]
 
+## [0.1.33] - 2026-12-13
+
+本版本适配 DeepSeek Harness `0.3.0-rc.1`，同时保留对 `0.2.2-rc.5` 与 `0.2.3-alpha.3+` 的兼容，既有作品无需迁移。
+
 ### Changed
 
 - 同步 `zenstory-ai/oh-story-dsh` 至 `b920a75afe434ac2e104d4da3fdfd315650e333b`，包含 Oh Story 0.13.2、Drama Skills 0.14.0 与 DSH `0.2.3-alpha.4` 兼容修复；保留 fork 的官方 Ego 技能接入和固定 Git 安装。
+- **适配 DeepSeek Harness `0.3.0-rc.1`**：工具主机模式同时声明 `host: "independent"` 与 `environment: "independent"`，并同时识别 `exec.host` 与 `exec.environment` 远程执行主机绑定；`engines.dsh` 与 `@deepseek-ai/dsh-*` peer 范围扩展为 `>=0.2.2-rc.5 <0.2.3-0 || >=0.2.3-alpha.3 <0.2.4-0 || >=0.3.0-rc.1 <0.3.1-0`。
 
 ## [0.1.32] - 2026-12-07
 
