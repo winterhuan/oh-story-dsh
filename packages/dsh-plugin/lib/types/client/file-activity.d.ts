@@ -1,5 +1,5 @@
 import type { ChatSnapshot } from "@deepseek-ai/dsh-client-ui-chat/client";
-import type { ConversationTimelineSnapshot, PartialAssistant, RunningToolCall } from "@deepseek-ai/dsh-client-ui-conversation/client";
+import type { ConversationTimelineSnapshot, PartialAssistant, RunningToolCall, ToolCallBlock } from "@deepseek-ai/dsh-client-ui-conversation/client";
 export type MutationToolName = "write" | "edit" | "str_replace_editor";
 export interface FileMutationActivity {
     readonly callId: string;
@@ -40,6 +40,24 @@ export interface UndispatchedCall {
  * list on rc.2 stays `preparing` without arguments. The step's own tool-call block still holds them.
  */
 export declare function undispatchedCalls(chat: ChatSnapshot): UndispatchedCall[];
+/**
+ * The root block of every visible tool-call row, in Chat order.
+ *
+ * Read from Chat's own rows rather than the `legacy` compatibility slice. On 0.2.2-rc.5,
+ * 0.2.3-alpha.4 and 0.3.0-rc.1 alike, the legacy slice is built from every tool-call node
+ * (`chat-snapshot-builder.ts`, `case 'tool-call'`), while `order` holds only visible nodes
+ * (`orderedVisibleChatNodes` / `isVisibleChatNode`). This reader therefore drops the hidden rows the
+ * legacy slice kept: interrupted calls still `preparing` and rows whose state lost its root. Those
+ * were stale "running" entries, so dropping them is intended. The Chat publishes no typed reader for
+ * a row's payload outside its own package, so the root is read structurally.
+ */
+export declare function toolCallRoots(chat: ChatSnapshot): ToolCallBlock[];
+/** Tool calls still running, in Chat order: the roots that have no result yet. */
+export declare function runningToolCalls(chat: ChatSnapshot): RunningToolCall[];
+/** Same running calls by identity, so a selector re-renders only when the set changes. */
+export declare function sameRunningCalls(left: readonly RunningToolCall[], right: readonly RunningToolCall[]): boolean;
+/** Same file mutations as far as the workbench renders them: target, stage and streamed arguments. */
+export declare function sameFileMutations(left: readonly FileMutationActivity[], right: readonly FileMutationActivity[]): boolean;
 export declare function sameUndispatchedCalls(left: readonly UndispatchedCall[], right: readonly UndispatchedCall[]): boolean;
 /** Return every active file mutation in official DSH dispatch order, including nested Code Mode calls. */
 export declare function fileMutations(runningCalls: readonly RunningToolCall[], partial?: PartialAssistant | null, undispatched?: readonly UndispatchedCall[]): FileMutationActivity[];

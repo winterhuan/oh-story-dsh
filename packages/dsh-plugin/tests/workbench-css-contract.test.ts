@@ -1,0 +1,332 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { CHAT_END_INSET_VARIABLE } from "../src/client/dsh-dom-contract.js";
+
+const source = (name: string): string => readFileSync(new URL(`../src/client/${name}`, import.meta.url), "utf8");
+/** The stylesheet without comments and with whitespace collapsed, so selectors compare as written. */
+const css = (name: string): string => source(name).replace(/\/\*[\s\S]*?\*\//gu, "").replace(/\s+/gu, " ");
+
+/** Every declaration block whose selector list contains `selector` exactly, joined. */
+function declarations(sheet: string, selector: string): string {
+  const blocks: string[] = [];
+  for (const match of sheet.matchAll(/([^{}]+)\{([^{}]*)\}/gu)) {
+    const selectors = (match[1] ?? "").split(",").map((item) => item.trim());
+    if (selectors.includes(selector)) blocks.push(match[2] ?? "");
+  }
+  return blocks.join(";");
+}
+
+describe("workbench stylesheet contracts", () => {
+  it("cancels DSH's Session-panel end reserve on the open workbench scrollport", () => {
+    const rule = declarations(css("plugin.css"), "[data-oh-story-scroller][data-oh-story-open]");
+    expect(rule).toContain("padding-inline-end: 0");
+    expect(rule).toContain(`${CHAT_END_INSET_VARIABLE}: 0px`);
+  });
+
+  it("shows the pressed narrow toggle by aria-pressed and keeps real tabs on aria-selected", () => {
+    const sheet = css("plugin.css");
+    const pressed = declarations(sheet, '.oh-game-mobile-switcher button[aria-pressed="true"]');
+    expect(pressed).toMatch(/background: var\(--os-segment-active\)/u);
+    expect(pressed).toMatch(/font-weight: 600/u);
+    // Every segmented control lifts its selected capsule the same way, in both stylesheets.
+    for (const tabs of [".oh-game-tabs", ".oh-story-editor-tabs", ".oh-drama-workspace-views", ".oh-video-tabs", ".oh-video-version-tabs"]) {
+      expect(declarations(sheet, `${tabs} button[aria-selected="true"]`)).toMatch(/background: var\(--os-segment-active\);[^}]*font-weight: 600/u);
+      expect(css("video-studio.css")).not.toContain(`${tabs} button[aria-selected`);
+    }
+    expect(declarations(sheet, "[data-oh-story-scroller][data-oh-story-open]")).toContain("--os-segment-active: var(--dsw-alias-bg-layer-3");
+    // The switcher renders aria-pressed (index.tsx), so no rule may key it on aria-selected again.
+    expect(sheet).not.toMatch(/\.oh-game-mobile-switcher button\[aria-selected/u);
+    expect(source("index.tsx")).toMatch(/className="oh-game-mobile-switcher" role="group"[\s\S]{0,600}aria-pressed=\{compactPane === pane\}/u);
+  });
+
+  it("stacks game preview banners above the status bar without widening the shell", () => {
+    const sheet = css("plugin.css");
+    const shell = declarations(sheet, ".oh-game-preview-shell");
+    expect(shell).toContain("display: flex");
+    expect(shell).toContain("flex-direction: column");
+    expect(shell).not.toContain("grid-template-rows");
+    expect(sheet).not.toMatch(/\.oh-game-preview-shell[^{]*\{[^}]*grid-template-rows/u);
+    expect(declarations(sheet, ".oh-game-preview-shell > *")).toContain("min-width: 0");
+    expect(declarations(sheet, ".oh-game-preview-shell > .oh-game-iframe-stage")).toContain("flex: 1 1 0");
+    expect(declarations(sheet, ".oh-game-runtime-error-copy span")).toContain("overflow-wrap: anywhere");
+    expect(declarations(sheet, ".oh-game-runtime-error")).toContain("flex-wrap: wrap");
+    const actions = declarations(sheet, ".oh-game-runtime-error-actions");
+    expect(actions).toContain("flex-wrap: wrap");
+    expect(actions).not.toContain("flex: none");
+  });
+
+  it("fits the final video, of any aspect, inside the player stage", () => {
+    const video = declarations(css("video-studio.css"), ".oh-video-player-stage video");
+    for (const declaration of ["position:absolute", "inset:0", "width:100%", "height:100%", "object-fit:contain"]) expect(video).toContain(declaration);
+  });
+
+  it("puts game documents in one column when the studio is phone-sized, under a header that stays put", () => {
+    const sheet = css("plugin.css");
+    expect(declarations(sheet, ".oh-game-studio[data-oh-game-compact] .oh-game-documents > nav")).toContain("display: none");
+    expect(declarations(sheet, ".oh-game-studio[data-oh-game-compact] .oh-game-doc-picker")).toContain("display: flex");
+    expect(declarations(sheet, ".oh-game-document-body > header")).toContain("position: sticky");
+    expect(source("index.tsx")).toMatch(/"data-oh-game-compact", studio\.clientWidth <= 580/u);
+  });
+
+  it("keeps the document article at full height above its source footer", () => {
+    const article = declarations(css("plugin.css"), ".oh-game-document-body > .oh-story-markdown");
+    expect(article).toContain("flex: none");
+    expect(article).toContain("min-height: auto");
+  });
+
+  it("keeps the narrow toggle opaque and on screen, and the first transcript line below it", () => {
+    const sheet = css("plugin.css");
+    const switcher = declarations(sheet, ".oh-game-mobile-switcher");
+    expect(switcher).toContain("position: sticky");
+    expect(switcher).toMatch(/background: linear-gradient\(var\(--os-surface-subtle\), var\(--os-surface-subtle\)\), var\(--os-bg\)/u);
+    expect(sheet).not.toMatch(/\.oh-game-mobile-switcher \{[^}]*position: absolute/u);
+    expect(declarations(sheet, '[data-oh-story-layout="compact"] .oh-game-mobile-switcher')).toContain("display: flex");
+    for (const workbench of ["story", "video", "game"]) {
+      expect(declarations(sheet, `[data-oh-story-scroller][data-oh-story-workbench="${workbench}"][data-oh-story-layout="compact"][data-oh-studio-pane="chat"] [data-oh-story-chat-flow]`)).toMatch(/padding-top: \d+px/u);
+    }
+  });
+
+  it("leaves the Chat transcript scrollable in every game and video layout", () => {
+    // The scrollport is also the transcript's: clipping it takes the message history away.
+    for (const workbench of ["game", "video"]) {
+      expect(css("plugin.css")).not.toMatch(new RegExp(`\\[data-oh-story-workbench="${workbench}"\\][^{ ]*\\[data-oh-story-open\\] \\{[^}]*overflow: hidden`, "u"));
+    }
+  });
+
+  it("keeps the retained discussion inside the Chat column, above the Composer", () => {
+    const anchor = declarations(css("plugin.css"), ".oh-story-context-anchor");
+    expect(anchor).toContain("position: sticky");
+    expect(anchor).toContain("grid-column: -2 / -1");
+    expect(anchor).toMatch(/top: calc\([^;]*var\(--oh-story-composer-height, 152px\) - 10px\)/u);
+    expect(declarations(css("plugin.css"), ".oh-story-context-fallback")).toContain("position: absolute");
+  });
+
+  it("draws one disclosure chevron instead of the browser's triangle", () => {
+    const sheet = css("plugin.css");
+    const scope = ".oh-media-settings:not(.oh-video-details-card)";
+    expect(declarations(sheet, `${scope} > summary`)).toContain("list-style: none");
+    expect(declarations(sheet, `${scope}[open] > summary::before`)).toContain("rotate(45deg)");
+    expect(sheet).toContain(":is(.oh-story-production, .oh-game-documents, .oh-story-welcome, .oh-story-tree, .oh-story-jsonl) details > summary::before");
+    expect(sheet).not.toContain('content: "›"');
+  });
+
+  it("keeps a readable file name beside the editor's save state", () => {
+    expect(declarations(css("plugin.css"), ".oh-story-editor-path")).toMatch(/min-width: min\(\d+em, 100%\)/u);
+  });
+
+  it("sets 预览 and 源码 in the same text column", () => {
+    const sheet = css("plugin.css");
+    expect(declarations(sheet, '.oh-story-editor textarea[data-format="prose"]')).toContain("max(clamp(24px, 6%, 48px), calc((100% - 42rem) / 2))");
+    expect(declarations(sheet, ".oh-story-editor > .oh-story-markdown")).toContain("clamp(24px, 6%, 48px) 64px");
+    expect(declarations(sheet, ".oh-story-markdown > :not(.oh-story-markdown-table)")).toContain("max-width: 42rem");
+    for (const selector of [".oh-story-editor textarea", ".oh-story-markdown"]) expect(declarations(sheet, selector)).toContain("font: 16px/1.85");
+  });
+
+  it("grants preview fullscreen through allow alone", () => {
+    expect(source("index.tsx")).toContain('allow="autoplay; fullscreen; gamepad"');
+    expect(source("index.tsx")).not.toMatch(/\ballowFullScreen\b/u);
+  });
+
+  it("keeps canvas control separators 1px wide without legacy span min-width overrides", () => {
+    const pluginSheet = css("plugin.css");
+    const gameCanvasSheet = css("game-canvas.css");
+    const sep = declarations(pluginSheet, ".oh-canvas-controls-sep");
+    expect(sep).toContain("width: 1px");
+    expect(sep).toContain("min-width: 0");
+    expect(declarations(pluginSheet, ".oh-story-canvas-controls span")).toBe("");
+    expect(declarations(gameCanvasSheet, ".oh-game-canvas-controls span")).toBe("");
+  });
+
+  it("gives the welcome card room to avoid default clipping and supports compact mode", () => {
+    const sheet = css("plugin.css");
+    const welcome = declarations(sheet, ".oh-story-welcome");
+    expect(welcome).not.toContain("max-height: 45%");
+    expect(declarations(sheet, '.oh-story-welcome[data-compact="true"]')).toContain("max-height: none");
+  });
+
+  it("keeps the Novel unified toolbar on one row and avoids clipping drama production details at 420px", () => {
+    const sheet = css("plugin.css");
+    const storyToolbar = declarations(sheet, ".oh-story-workspace-toolbar");
+    expect(storyToolbar).toContain("flex-wrap: nowrap");
+    expect(storyToolbar).toContain("min-height: 46px");
+    expect(storyToolbar).toContain("grid-column: 1 / 3");
+    const details = declarations(sheet, ".oh-story-production:has(> .oh-story-canvas-shell) .oh-story-production-details");
+    expect(details).not.toContain("420px");
+  });
+
+  it("renders video readable plans as a line-free compact grid and eliminates dashed borders across workbenches", () => {
+    const pluginSheet = css("plugin.css");
+    const videoSheet = css("video-studio.css");
+    const gameCanvasSheet = css("game-canvas.css");
+
+    const plan = declarations(videoSheet, ".oh-video-readable-plan");
+    expect(plan).toContain("display:grid");
+    expect(plan).toContain("grid-template-columns:repeat(auto-fit,minmax(220px,1fr))");
+
+    const planSection = declarations(videoSheet, ".oh-video-readable-plan>section");
+    expect(planSection).toContain("border:0");
+    expect(planSection).not.toContain("border-bottom");
+    expect(declarations(videoSheet, '.oh-video-readable-plan>section[data-span="full"]')).toContain("grid-column:1 / -1");
+
+    expect(pluginSheet).not.toContain("dashed");
+    expect(videoSheet).not.toContain("dashed");
+    expect(gameCanvasSheet).not.toContain("dashed");
+
+    expect(declarations(pluginSheet, ".oh-story-markdown h2")).not.toContain("border-bottom");
+    expect(declarations(pluginSheet, ".oh-story-markdown th")).not.toContain("border-right");
+    expect(declarations(pluginSheet, ".oh-story-markdown td")).not.toContain("border-right");
+    expect(declarations(pluginSheet, ".oh-zs-logo-mark")).toContain("--zs-brand-cyan: #22D3EE");
+  });
+
+  it("enforces Drama UI/UX polish contracts: badge clearance, header scoping, container queries, contrast, portrait contain, and timeline alignment", () => {
+    const pluginSheet = css("plugin.css");
+
+    // #1: Badge stays top-left, never bottom over <video> native controls
+    const badge = declarations(pluginSheet, ".oh-drama-overview-media-badge");
+    expect(badge).toContain("top: 10px");
+    expect(badge).not.toContain("bottom: 10px");
+
+    // #2: Asset card header lays out horizontally so status pill wraps tightly
+    const assetHead = declarations(pluginSheet, ".oh-story-asset-head");
+    expect(assetHead).toContain("flex-direction: row");
+    expect(assetHead).toContain("justify-content: space-between");
+
+    // #5 & #18: Playhead sits below the 20px ruler and tracks share 26px/6px tokens
+    expect(declarations(pluginSheet, ".oh-story-tl-ruler")).toContain("height: 20px");
+    expect(declarations(pluginSheet, ".oh-story-tl-track")).toContain("height: 26px");
+    expect(declarations(pluginSheet, ".oh-story-tl-playhead")).toContain("top: 22px");
+    expect(declarations(pluginSheet, ".oh-story-sequence-cut-player")).toContain("aspect-ratio: 16 / 9");
+
+    // #6: Dark-mode WCAG AA safe accent fill for white text
+    expect(declarations(pluginSheet, ".oh-story-production .oh-story-sequence-summary button")).toContain("var(--os-accent-solid)");
+    expect(declarations(pluginSheet, '.oh-story-production button.oh-story-tl-cut[data-active="true"]')).toContain("var(--os-accent-solid)");
+
+    // #8: Direct child editor header selector so overview header stays left-aligned
+    expect(declarations(pluginSheet, ".oh-story-editor header")).toBe("");
+    expect(declarations(pluginSheet, ".oh-story-editor > header")).toContain("display: flex");
+    expect(declarations(pluginSheet, ".oh-drama-overview-head")).toContain("align-items: flex-start");
+
+    // #9: Container query responsiveness on .oh-story-production
+    expect(declarations(pluginSheet, ".oh-story-production")).toContain("container-type: inline-size");
+    expect(pluginSheet).toContain("@container (max-width: 920px)");
+
+    // #10: Every still in 设定 shows whole, whatever its kind or orientation
+    expect(declarations(pluginSheet, ".oh-story-media-preview")).toContain("object-fit: contain");
+    expect(pluginSheet).not.toMatch(/\.oh-story-asset-media[^{}]*\{[^}]*object-fit: cover/u);
+    expect(declarations(pluginSheet, '.oh-drama-overview-asset-pic[data-kind="character"] img')).toContain("object-fit: contain");
+  });
+
+  it("aligns Drama, Game, and Novel toolbars, controls, and cards to the official DSH visual design language", () => {
+    const pluginSheet = css("plugin.css");
+
+    // Borderless-first ghost buttons with 8px radius and 13px typography across unified toolbars
+    for (const selector of [
+      ".oh-story-workspace-actions button",
+      ".oh-drama-workspace-actions button",
+      ".oh-game-toolbar-actions > button",
+      ".oh-story-production .oh-story-tasks-trigger",
+      ".oh-story-production .oh-story-status-pill"
+    ]) {
+      const decl = declarations(pluginSheet, selector);
+      expect(decl).toContain("border: 1px solid transparent");
+      expect(decl).toContain("background: transparent");
+      expect(decl).toContain("var(--dsw-radius-sm, 8px)");
+      expect(decl).toContain("height: 28px");
+    }
+
+    // 28x28 borderless icon buttons
+    const iconBtn = declarations(pluginSheet, ".oh-workbench-icon-btn");
+    expect(iconBtn).toContain("width: 28px");
+    expect(iconBtn).toContain("height: 28px");
+    expect(iconBtn).toContain("border: 0");
+    expect(iconBtn).toContain("var(--dsw-radius-sm, 8px)");
+
+    // Borderless soft segmented trays using light-mode-safe label-primary surface tint
+    const openScroller = declarations(pluginSheet, "[data-oh-story-scroller][data-oh-story-open]");
+    expect(openScroller).toContain("--os-surface-subtle:");
+    expect(openScroller).toContain("--os-surface-hover:");
+    expect(openScroller).toContain("--os-success-text:");
+    expect(openScroller).toContain("--os-warn-text:");
+    expect(openScroller).toContain("--os-danger-text:");
+    for (const selector of [".oh-drama-workspace-views", ".oh-game-tabs", ".oh-story-editor-tabs"]) {
+      const decl = declarations(pluginSheet, selector);
+      expect(decl).toContain("border: 0");
+      expect(decl).toContain("background: var(--os-surface-subtle)");
+      expect(decl).toContain("border-radius: 10px");
+    }
+
+    // DSH-native Popover Select (WorkbenchSelect) + skeleton shimmer
+    expect(declarations(pluginSheet, ".oh-select-trigger")).toContain("height: 30px");
+    expect(declarations(pluginSheet, ".oh-select-trigger")).toContain("var(--dsw-radius-sm, 8px)");
+    expect(declarations(pluginSheet, ".oh-select-menu")).toContain("var(--dsw-radius-md, 12px)");
+    expect(declarations(pluginSheet, ".oh-loading-state::after")).toContain("oh-skeleton-shimmer");
+
+    // 12px DSH card radius on Drama cards
+    for (const selector of [
+      ".oh-drama-overview-stages",
+      ".oh-drama-scene-list",
+      ".oh-story-production .oh-drama-overview-shot-card",
+      ".oh-story-production .oh-drama-overview-asset-card",
+      ".oh-story-shot-card",
+      ".oh-story-asset-card",
+      ".oh-story-sequence-cut",
+      ".oh-story-sequence > ol > li"
+    ]) {
+      expect(declarations(pluginSheet, selector)).toContain("var(--dsw-radius-md, 12px)");
+    }
+
+    // Novel Plan A collapsible Chat + row 2 placement for tree & editor
+    expect(declarations(pluginSheet, '[data-oh-story-scroller][data-oh-story-workbench="story"][data-oh-story-chat="closed"][data-oh-story-open]')).toContain("--oh-story-chat-width: 0px");
+    expect(declarations(pluginSheet, '[data-workbench="story"] > .oh-story-tree')).toContain("grid-row: 2");
+    expect(declarations(pluginSheet, '[data-workbench="story"] > .oh-story-editor')).toContain("grid-row: 2");
+  });
+
+  it("enforces novice UX polish contracts: single-chevron selects, calm dividers, Novel empty hero, symmetrical toggles, and mobile timeline scroll", () => {
+    const pluginSheet = css("plugin.css");
+
+    // Single-chevron native selects (zero double arrows)
+    for (const selector of [".oh-story-media-library select", ".oh-story-sequence-main select"]) {
+      const decl = declarations(pluginSheet, selector);
+      expect(decl).toContain("appearance: none");
+      expect(decl).toContain("-webkit-appearance: none");
+      expect(decl).toContain("var(--os-chevron)");
+    }
+
+    // De-cluttered tree/editor borders & hidden empty header
+    const tree = declarations(pluginSheet, ".oh-story-tree");
+    expect(tree).toContain("border-top: 0");
+    expect(tree).toContain("color-mix(in srgb, var(--dsw-alias-label-primary) 2%, var(--dsw-alias-bg-base))");
+    expect(tree).toContain("color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent)");
+    expect(declarations(pluginSheet, ".oh-story-editor")).toContain("border-left: 0");
+    expect(declarations(pluginSheet, ".oh-story-editor > header[hidden]")).toContain("display: none");
+    expect(declarations(pluginSheet, ".oh-story-production-bar")).toContain("color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent)");
+
+    // Empty Novel & Game single-CTA states + collapsed sidebar column
+    expect(declarations(pluginSheet, '[data-oh-story-scroller][data-oh-story-workbench="story"][data-empty-story="true"]:not([data-oh-story-layout="compact"])[data-oh-story-open]')).toContain("--oh-story-files-width: 0px");
+    expect(declarations(pluginSheet, ".oh-story-create-empty")).toContain("align-items: center");
+    expect(declarations(pluginSheet, ".oh-game-create-empty")).toContain("align-items: center");
+    expect(declarations(pluginSheet, ".oh-story-create-primary")).toContain("var(--os-accent-solid)");
+    expect(declarations(pluginSheet, ".oh-game-create-empty .oh-game-primary")).toContain("var(--os-accent-solid)");
+
+    // Symmetrical panel toggle styling across Story, Drama, and Game
+    for (const selector of [
+      ".oh-story-files-toggle",
+      ".oh-story-chat-toggle",
+      ".oh-drama-files-toggle",
+      ".oh-drama-chat-toggle",
+      ".oh-game-chat-toggle"
+    ]) {
+      const decl = declarations(pluginSheet, selector);
+      expect(decl).toContain("display: inline-flex");
+      expect(decl).toContain("align-items: center");
+      expect(decl).toContain("gap: 5px");
+      expect(declarations(pluginSheet, `${selector}[aria-expanded="true"]`)).toContain("var(--dsw-alias-button-ghost-active-fill)");
+    }
+
+    // Mobile 390px Drama Sequence Timeline horizontal scroll container
+    expect(declarations(pluginSheet, ".oh-story-tl-scroll")).toContain("overflow-x: auto");
+    expect(declarations(pluginSheet, ".oh-story-tl-scroll")).toContain("-webkit-overflow-scrolling: touch");
+    expect(pluginSheet).toContain("@container (max-width: 600px)");
+    expect(pluginSheet).toContain(".oh-story-tl-canvas { min-width: 560px; }");
+  });
+});

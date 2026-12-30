@@ -4,6 +4,7 @@ import type { CanvasPoint, ProductionJob, ProductionMediaVersion } from "./produ
 import { initialReadableViewport, type CanvasViewport } from "./canvas-viewport.js";
 import { productionCanvasEdges, productionCanvasNodes, type ProductionCanvasNode } from "./production-canvas-model.js";
 import { nodeRects, useInfiniteCanvas } from "./use-infinite-canvas.js";
+import { CloseIcon, MinusIcon, PlusIcon } from "./workbench-icons.js";
 
 export type DramaMediaVersion = Omit<ProductionMediaVersion, "kind"> & {
   readonly kind: ProductionMediaVersion["kind"] | "audio";
@@ -149,9 +150,9 @@ export function ProductionCanvas(props: ProductionCanvasProps) {
         })}
       </div>
       <div className="oh-story-canvas-controls">
-        <button type="button" aria-label="缩小画布" title="缩小 (-)" onClick={canvas.zoomOut}>−</button>
+        <button type="button" aria-label="缩小画布" title="缩小 (-)" onClick={canvas.zoomOut}><MinusIcon /></button>
         <button type="button" className="oh-canvas-zoom-readout" aria-label="重置缩放到 100%" title="点击重置缩放到 100%" aria-live="polite" onClick={canvas.resetZoom}>{Math.round(canvas.viewport.zoom * 100)}%</button>
-        <button type="button" aria-label="放大画布" title="放大 (+)" onClick={canvas.zoomIn}>＋</button>
+        <button type="button" aria-label="放大画布" title="放大 (+)" onClick={canvas.zoomIn}><PlusIcon /></button>
         <button type="button" title="适应全部 (0)" onClick={canvas.fitAll}>适应</button>
         <span className="oh-canvas-controls-sep" aria-hidden="true" />
         <button type="button" title="重置所有节点位置" onClick={canvas.resetLayout}>复位</button>
@@ -227,10 +228,10 @@ export function ProductionCanvas(props: ProductionCanvasProps) {
       </div>}
     </div>
     {selectedNode !== undefined && <div className="oh-story-canvas-context" aria-live="polite">
-      <div className="oh-story-canvas-context-copy"><small>已选中</small><strong>{selectedNode.title}</strong></div>
+      <strong>{selectedNode.title}</strong>
       {selectedNode.target !== undefined && <button type="button" onClick={() => { navigate(selectedNode); }}>打开原文</button>}
-      {props.onContinueInChat !== undefined && <button type="button" onClick={() => { props.onContinueInChat?.(selectedNode.id); }}>在 Chat 中继续</button>}
-      <button type="button" aria-label="取消选中" title="取消选中 (Esc)" onClick={() => { props.onSelect(undefined); }}>×</button>
+      {props.onContinueInChat !== undefined && <button type="button" onClick={() => { props.onContinueInChat?.(selectedNode.id); }}>在对话中继续</button>}
+      <button type="button" aria-label="取消选中" title="取消选中 (Esc)" onClick={() => { props.onSelect(undefined); }}><CloseIcon /></button>
     </div>}
   </section>;
 }
@@ -255,6 +256,8 @@ function CanvasNodeCard(props: {
   readonly onNavigate: (node: ProductionCanvasNode) => void;
 }) {
   const selectedVersion = selectCanvasVersion(props.node, props.versions, props.selections);
+  const hasImageVersion = props.versions.some((version) => !isAudioMediaVersion(version) && version.kind === "image");
+  const hasVideoVersion = props.versions.some((version) => !isAudioMediaVersion(version) && version.kind === "video");
   const canWriteImagePrompts = props.node.needsImagePrompt === true && (props.onWriteImagePrompts !== undefined || props.onContinueInChat !== undefined);
   return <article
     className="oh-story-canvas-node"
@@ -266,7 +269,7 @@ function CanvasNodeCard(props: {
     data-selected={props.selected || undefined}
     data-dragging={props.dragging || undefined}
     data-dimmed={props.dimmed ? "true" : undefined}
-    style={{ left: props.point.x, top: props.point.y, width: props.node.width, minHeight: props.node.height, height: "auto" }}
+    style={{ left: props.point.x, top: props.point.y, width: props.node.width }}
     onKeyDown={(event) => {
       if (event.target !== event.currentTarget) return;
       props.onKeyDown(event, props.node);
@@ -277,7 +280,7 @@ function CanvasNodeCard(props: {
       props.onNavigate(props.node);
     }}
   >
-    <header className="oh-story-canvas-node-head"><div><small>{props.node.eyebrow}</small><strong>{props.node.title}</strong></div><span>{props.relations} 条关系</span></header>
+    <header className="oh-story-canvas-node-head" title={`${String(props.relations)} 条关系`}><div><small>{props.node.eyebrow}</small><strong>{props.node.title}</strong></div></header>
     {props.node.kind !== "story" && <div className="oh-story-canvas-node-media">
       {selectedVersion === undefined
         ? <div className="oh-story-canvas-node-placeholder" aria-hidden="true">{props.node.kind === "shot" ? "待准备画面" : "待准备素材"}</div>
@@ -301,8 +304,8 @@ function CanvasNodeCard(props: {
             if (props.onWriteImagePrompts !== undefined) void props.onWriteImagePrompts(props.node);
             else props.onContinueInChat?.(props.node.id);
           }}>去写图片提示词</button>
-        : props.node.prompt !== undefined && props.onPrepare !== undefined && <button type="button" onPointerDown={stopPointer} onClick={(event) => { event.stopPropagation(); void props.onPrepare?.(props.node.id, "image", props.node.prompt!); }}>{props.node.kind === "shot" ? "准备关键帧" : "准备素材"}</button>}
-      {props.node.videoPrompt !== undefined && props.onPrepare !== undefined && <button type="button" onPointerDown={stopPointer} onClick={(event) => { event.stopPropagation(); void props.onPrepare?.(props.node.videoTargetId ?? props.node.groupId ?? props.node.motionId ?? props.node.id, "video", props.node.videoPrompt!); }}>准备视频</button>}
+        : props.node.prompt !== undefined && props.onPrepare !== undefined && <button type="button" onPointerDown={stopPointer} onClick={(event) => { event.stopPropagation(); void props.onPrepare?.(props.node.id, "image", props.node.prompt!); }}>{props.node.kind === "shot" ? (hasImageVersion ? "重新生成关键帧" : "生成关键帧") : (hasImageVersion ? "重新生成" : "生成素材")}</button>}
+      {props.node.videoPrompt !== undefined && props.onPrepare !== undefined && <button type="button" onPointerDown={stopPointer} onClick={(event) => { event.stopPropagation(); void props.onPrepare?.(props.node.videoTargetId ?? props.node.groupId ?? props.node.motionId ?? props.node.id, "video", props.node.videoPrompt!); }}>{hasVideoVersion ? "重新生成视频" : "生成视频"}</button>}
       {selectedVersion?.path !== undefined && props.onOpenMedia !== undefined && <button type="button" onPointerDown={stopPointer} onClick={(event) => { event.stopPropagation(); props.onOpenMedia?.(selectedVersion.path!); }}>打开文件</button>}
     </footer>
   </article>;

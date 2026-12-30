@@ -1,83 +1,82 @@
-> 此 fork 的包名为 `@winterhuan/oh-story-dsh`。下方示例从固定源码 Tag 的 `packages/dsh-plugin` 安装；维护者运行 `pnpm build` 后将构建产物与源码一起提交。原项目：[zenstory-ai/oh-story-dsh](https://github.com/zenstory-ai/oh-story-dsh)。
-
 # @winterhuan/oh-story-dsh
 
-[GitHub](https://github.com/winterhuan/oh-story-dsh) · [项目主页](https://zenstory.ai/zh/dsh) · [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [CHANGELOG](https://github.com/winterhuan/oh-story-dsh/blob/main/CHANGELOG.md) · [MIT](LICENSE)
+[GitHub](https://github.com/zenstory-ai/oh-story-dsh) · [项目主页](https://zenstory.ai/zh/dsh) · [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [CHANGELOG](https://github.com/zenstory-ai/oh-story-dsh/blob/main/CHANGELOG.md) · [MIT](LICENSE)
 
 为 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）打造的开源小说、短剧、互动游戏与视频解说创作工作台插件。Agent、会话、模型配置与权限审批继续走原生 DSH，作品直接以普通文件保存在本地工作区里。
 
 | 工作台 | 内置技能包（随插件固定版本打包） | 常用入口 |
 | --- | --- | --- |
-| **小说** | [Oh Story 0.13.2](https://github.com/zenstory-ai/oh-story-claudecode/releases/tag/v0.13.2) · 13 Skills · 7 Roles | `/story`、`/story-long-write`、`/story-review`、`/story-publish` |
-| **短剧** | [Drama Skills 0.14.0](https://github.com/zenstory-ai/drama-skills/releases/tag/v0.14.0) · 12 Skills | `/short-drama`、`/short-drama-write`、`/short-drama-storyboard`、`/short-drama-edit` |
-| **互动游戏** | [NovelToGame 0.9.0](https://github.com/zenstory-ai/novel-to-game/releases/tag/v0.9.0) · 5 Skills | `/novel-to-game quick`、`/game-build`、`/game-qa` |
-| **视频解说** | [video-recap-skills 0.9.0](https://github.com/zenstory-ai/video-recap-skills/releases/tag/v0.9.0) · 2 Skills | `/video-recap`、`/video-reference` |
+| **小说** | [Oh Story 0.14.0](https://github.com/zenstory-ai/oh-story/releases/tag/v0.14.0) · 13 Skills · 7 Roles | `/story`、`/story-long-write`、`/story-review`、`/story-publish` |
+| **短剧** | [Drama Skills 0.14.3](https://github.com/zenstory-ai/drama-skills/releases/tag/v0.14.3) · 12 Skills | `/short-drama`、`/short-drama-write`、`/short-drama-storyboard`、`/short-drama-edit` |
+| **互动游戏** | [NovelToGame 0.10.0](https://github.com/zenstory-ai/novel-to-game/releases/tag/v0.10.0) · 5 Skills | `/novel-to-game quick`、`/game-build`、`/game-qa` |
+| **视频解说** | [video-recap-skills 1.1.0](https://github.com/zenstory-ai/video-recap-skills/releases/tag/v1.1.0) · 2 Skills | `/video-recap`、`/video-reference` |
 
 ## 安装与启动
 
-默认配套 DSH `0.2.2-rc.5`，需要 **Node.js 24.9+**（命令已自带临时 `pnpm`，无需提前全局安装）：
+默认配套 DSH `0.4.0-rc.2`，需要 **Node.js 24.22.3+ 或 26.13.1+**（命令已自带临时 `pnpm`，无需提前全局安装）：
 
 ```bash
-npx -y --package pnpm@11.7.0 --package @deepseek-ai/dsh@0.2.2-rc.5 dsh plugin --profile web add "git+https://github.com/winterhuan/oh-story-dsh.git#v0.1.34&path:/packages/dsh-plugin" &&
-npx -y @deepseek-ai/dsh@0.2.2-rc.5 web
+npx -y --package pnpm@11.7.0 --package @deepseek-ai/dsh@0.4.0-rc.2 dsh plugin --profile web add "git+https://github.com/winterhuan/oh-story-dsh.git#v0.2.2&path:/packages/dsh-plugin" &&
+npx -y @deepseek-ai/dsh@0.4.0-rc.2 web
 ```
+
 
 保持终端开启；浏览器若未自动弹出，复制终端打印的完整 `http://127.0.0.1:3080/?token=...` 链接打开（首次登录靠链接里的 `token` 认证）。进入后在「设置 → 模型」填入 Provider 与 API Key，或在启动前设置环境变量 `DEEPSEEK_API_KEY`；只看本地已有工程可在首次引导点「稍后配置 / Configure later」。
 
-安装和启动请保持同一个 DSH 版本。默认配套 `0.2.2-rc.5`，同时兼容 `>=0.2.2-rc.5 <0.2.3-0` 与 `>=0.2.3-alpha.3 <0.2.4-0`，包括 DSH `0.2.3-alpha.4`。
-
-## 浏览器资料与扫榜
-
-需要真实网页或登录态时，直接使用官方 `ego-browser` Skill，运行 `ego-browser skill` 并按当前版本指南操作。插件提供 13 个小说技能和 7 个角色，不提供 `browser-cdp`、浏览器封装或额外脚本。Ego 的安装与使用见 [官方文档](https://lite.ego.app/document/zh/docs/ego-browser)。扫榜数据和结论仍由相应写作技能保存。
+<!-- dsh-hosts:begin plugin-zh -->
+安装和启动请保持同一个 DSH 版本。默认配套 `0.4.0-rc.2`，并支持 `0.3.0-rc.1`（兼容范围 `>=0.4.0-rc.2 <0.4.1-0 || >=0.3.0-rc.1 <0.3.1-0`；旧版 DSH `<0.3.0-rc.1` 请固定插件 `0.1.34`）。
+<!-- dsh-hosts:end -->
 
 ## 四个创作工作台
 
-四个工作台都跑在官方 DSH Web 会话里，右侧对话、模型切换、Token 统计与权限审批均为原生 DSH 界面。只用其中一部分时，可在页卡旁的「工作台设置」隐藏其余页卡，随时点「显示全部」恢复；设置按当前工作区保存，隐藏页卡不会删文件或停用技能。
+四个工作台都跑在官方 DSH Web 会话里，右侧对话、模型切换、Token 统计与权限审批均为原生 DSH 界面。点击左上角的工作台名称即可切换。旁边的「工作台设置」可以按工作区隐藏不用的入口，点「显示全部」即可恢复。隐藏入口不会删文件或停用技能。
 
 ### 小说工作台
 
-![小说工作台](https://raw.githubusercontent.com/zenstory-ai/oh-story-dsh/main/docs/images/story-workbench-demo.gif)
+![小说工作台](https://raw.githubusercontent.com/zenstory-ai/oh-story-dsh/main/docs/images/story-workbench.webp)
 
 文件树、Markdown 编辑器与右侧对话同屏联动：Agent 写设定、大纲或正文时编辑器实时跟进，点对话里的文件路径就能打开对应文稿，你正在手动改写的未保存草稿也不会被 Agent 覆盖。覆盖选题、扫榜、拆文、长短篇连载、审稿、去 AI 味、番茄建书资料与封面提示词。
 
 ### 短剧工作台
 
-![短剧工作台](https://raw.githubusercontent.com/zenstory-ai/oh-story-dsh/main/docs/images/drama-canvas-workbench.png)
+![短剧工作台](https://raw.githubusercontent.com/zenstory-ai/oh-story-dsh/main/docs/images/drama-workbench.webp)
 
-每集按需维护最多五份文档：`剧本.md`、`视觉设定.md`、`分镜.md`、`图片提示词.md`、`视频提示词.md`。无限画布把剧本场次、角色与场景参考板、分镜关键帧和视频片段串在同一视图里，可自由缩放、切换采用版本，或点选镜头送进右侧对话接着改。「制作详情」会标出重复 ID 与跨文件断链的具体行号；生图、生视频、配音与配乐一律先在对话里预览参数并经你确认才调付费接口，成片由 `/short-drama-edit` 按 `剪辑单.md` 渲染到 `剧集/<EP>/制作成果/成片/`。
+每集按需维护最多五份文档：`剧本.md`、`视觉设定.md`、`分镜.md`、`图片提示词.md`、`视频提示词.md`。「概况」一屏看清这一集做到哪一步，「分镜」逐镜生成关键帧和视频，「成片」按画面、台词、音频三轨排好。「画布」把场次、角色与场景参考板、镜头串在同一视图里，点选镜头就能送进右侧对话接着改。「制作详情」会标出重复 ID 与跨文件断链的具体行号；生图、生视频、配音与配乐一律先在对话里预览参数并经你确认才调付费接口，成片由 `/short-drama-edit` 按 `剪辑单.md` 渲染到 `剧集/<EP>/制作成果/成片/`。
 
 ### 互动游戏工作台
 
-![游戏工作台](https://raw.githubusercontent.com/zenstory-ai/oh-story-dsh/main/docs/images/game-creative-workbench.png)
+![游戏工作台](https://raw.githubusercontent.com/zenstory-ai/oh-story-dsh/main/docs/images/game-workbench.webp)
 
-围绕 `game-adaptations/<project>/` 提供「试玩 / 创作画布 / 文稿」三种视图。左侧独立沙箱直接运行 `build/app/index.html` 可玩版本，画布对照展示原著依据、核心玩法、人物世界与当前构建；切视图或收起对话不会打断试玩进度，新构建生成后也由你决定何时载入。
+围绕 `game-adaptations/<project>/` 提供「试玩 / 文稿」两种视图。左侧独立沙箱直接运行 `build/app/index.html` 可玩版本，边玩边把感受说给右侧对话；「文稿」收着原著依据、玩法与人物设定。切视图或收起对话不会打断试玩进度，新构建生成后也由你决定何时载入。
 
 ### 视频解说工作台
 
-![视频工作台](https://raw.githubusercontent.com/zenstory-ai/oh-story-dsh/main/docs/images/video-narrative-workbench.png)
+![视频工作台](https://raw.githubusercontent.com/zenstory-ai/oh-story-dsh/main/docs/images/video-workbench.webp)
 
-围绕 `video-recaps/<project>/` 提供「预览 / 创作画布 / 文稿」三种视图。边看成片边核对分段旁白与原声留白，有剪辑映射时可一键跳回原片对应区间；解说词可逐段改写保存，保留原有时间轴且不会擅自重做已有配音。
+围绕 `video-recaps/<project>/` 提供「预览 / 文稿」两种视图。播放器下方的时间轴标出每段解说和保留的原声，点哪段就跳到哪段；有剪辑映射时可一键跳回原片对应区间；解说词可逐段改写保存，保留原有时间轴且不会擅自重做已有配音。
 
 ## 媒体 API 与本地依赖
 
-- **短剧媒体生成（可选）**：需本机安装 Python 3.9+，合成成片另需 `ffmpeg`/`ffprobe`。启动 DSH 前按需导出环境变量即可：图片 `OPENAI_API_KEY` + `OPENAI_IMAGE_MODEL`（或任务 `parameters.model`，`openai-image`）；视频 `ARK_API_KEY` + `SEEDANCE_MODEL`（Seedance）或 `MINIMAX_API_KEY` + `MINIMAX_VIDEO_MODEL`（MiniMax H3）；语音 `MINIMAX_API_KEY`；音乐 `MINIMAX_API_KEY` + `MINIMAX_MUSIC_MODEL`（或任务 `parameters.model`）。内置 `seedance` 与 `minimax-h3` 默认支持角色参考音频 `reference_audio`（仍请确认所选模型本身支持音频输入）；要自定义外部适配器或声明 `reference_roles`，将 `OH_STORY_DRAMA_ADAPTER_CONFIG` 指向自定义配置文件即可。
-- **视频解说依赖（按需）**：0.9.0 默认本地优先，只需本机安装 Python 3.10+ 与可在 `PATH` 中调用的 `ffmpeg`/`ffprobe`；如需云端转写或配音再按需设置 `ASR_API_URL`/`ASR_API_KEY`、`FISH_API_KEY`（或 `FISH_AUDIO_API_KEY`）、`OPENAI_API_KEY` 或 `INDEX_TTS_ENDPOINT`。`ffmpeg` 带 `libass` 滤镜时默认烧录硬字幕。
+DeepSeek 对话模型负责文字创作。短剧在「制作详情」展开供应商，视频解说在「制作详情 → 运行环境」展开「配置语音合成与转写」，即可保存和移除媒体 Key、模型名或接口地址。配置由本机 DSH 凭据存储管理，所有项目共享。DSH「设置 → 模型」里保存的同名 Key（如 `OPENAI_API_KEY`）自动生效，修改和移除会影响使用同名配置的模型与工作台。保存项立即覆盖同名启动环境变量，移除后恢复环境变量。工作台只显示状态与来源。短剧地址须用 HTTPS。视频解说可选填 `TTS_MODEL`、`FISH_MODEL` 和 `ASR_MODEL`。若服务地址来自项目 `.env` 而 Key 来自项目外，请先在工作台保存可信地址，或在启动前显式导出地址。宿主未加载凭据服务时，请在启动 DSH 前设置环境变量。
+
+- **短剧媒体生成（可选）**：需本机安装 Python 3.9+，合成成片另需 `ffmpeg`/`ffprobe`。按需配置以下项目。图片 `OPENAI_API_KEY` + `OPENAI_IMAGE_MODEL`（或任务 `parameters.model`，`openai-image`）；视频 `ARK_API_KEY` + `SEEDANCE_MODEL`（Seedance）或 `MINIMAX_API_KEY` + `MINIMAX_VIDEO_MODEL`（MiniMax H3）；语音 `MINIMAX_API_KEY`；音乐 `MINIMAX_API_KEY` + `MINIMAX_MUSIC_MODEL`（或任务 `parameters.model`）。DSH 会把名字含 `KEY`/`TOKEN`/`SECRET`/`PASSWORD` 的变量从 Agent 的 shell 中清掉，生成时由插件工具 `oh_story_media_run` 把 Key 只传给内置生成脚本的子进程（每次运行需确认，「完全访问」模式除外）。内置 `seedance` 与 `minimax-h3` 默认支持角色参考音频 `reference_audio`（仍请确认所选模型本身支持音频输入）；要自定义外部适配器或声明 `reference_roles`，将 `OH_STORY_DRAMA_ADAPTER_CONFIG` 指向自定义配置文件即可。
+- **视频解说依赖（按需）**：1.1.0 默认本地优先，基础流程只需本机安装 Python 3.10+ 与可在 `PATH` 中调用的 `ffmpeg`/`ffprobe`；人声分离、BGM 卡点、横转竖与画面质检另需上游 `pyproject.toml` 列出的 Python 包，首次下载开源模型权重前 Agent 会先征得同意；如需云端转写或配音，按需设置 `ASR_API_URL`/`ASR_API_KEY`、`FISH_API_KEY`（或 `FISH_AUDIO_API_KEY`）、`OPENAI_API_KEY` 或 `INDEX_TTS_ENDPOINT`，这些 Key 同样经 `oh_story_media_run` 传给配音与转写脚本。`ffmpeg` 带 `libass` 滤镜时默认烧录硬字幕。
 
 ## 独立 Profile 按需加载
 
 想让默认 `web` 环境保持原样，可把插件装进独立的 `story` profile：
 
 ```bash
-npx -y --package pnpm@11.7.0 --package @deepseek-ai/dsh@0.2.2-rc.5 dsh plugin --profile story add "git+https://github.com/winterhuan/oh-story-dsh.git#v0.1.34&path:/packages/dsh-plugin"
+npx -y --package pnpm@11.7.0 --package @deepseek-ai/dsh@0.4.0-rc.2 dsh plugin --profile story add "git+https://github.com/winterhuan/oh-story-dsh.git#v0.2.2&path:/packages/dsh-plugin"
 ```
 
-将 `~/.dsh/profiles/story/package.json` 中的 `dsh.profile.bundles` 设为 `["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app", "@winterhuan/oh-story-dsh"]`，随后即可用 `npx -y @deepseek-ai/dsh@0.2.2-rc.5 --profile story --port 3081` 独立启动创作工作台。
+将 `~/.dsh/profiles/story/package.json` 中的 `dsh.profile.bundles` 设为 `["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app", "@winterhuan/oh-story-dsh"]`，之后即可用 `npx -y @deepseek-ai/dsh@0.4.0-rc.2 --profile story --port 3081` 单独启动创作工作台。
 
 ## 常见问题与升级说明
 
 - **安装报 `pnpm not found on PATH`，或要求认证 / 端口冲突**：执行上方带 `--package pnpm@11.7.0` 的完整安装命令；提示需要认证时打开终端打印的完整 `?token=...` 链接，端口 `3080` 被占用可改用 `web --port 3081`。
 - **看不到工作台标签或技能未生效**：打开已有作品目录即可自动展开工作台；从空目录新建作品时，请确认当前会话模式支持加载技能（如默认的 `Standard` 或 `PTC`，`Minimal` 模式不加载插件技能），在对话里发 `/story`、`/short-drama`、`/novel-to-game quick` 或 `/video-recap` 写出首个项目文件即可。已收起的工作台可点会话角落的「创作工作台」恢复；空白会话的入门引导可点右上角「关闭欢迎引导」，或在「插件 → `@winterhuan/oh-story-dsh`」随时开关。若本机 `~/.agents/skills` 装过同名 Skill，启动前设 `DSH_AGENTS_HOME=~/.dsh-agents` 即可使用插件内置版本。
-- **旧项目升级提示**：Drama Skills `0.12.0` 前的短剧文档只浏览无需改动，续写或跑 `creator_markdown_check.py` 前需将旧字段名改为现行直白名称；video-recap `0.7+` 续跑旧 `work/` 时需去掉 `--edit-mode dub`、`--review-narration` 等已移除参数。完整说明见仓库 [README](https://github.com/zenstory-ai/oh-story-dsh#升级到新版本后要做什么) 与 [CHANGELOG](https://github.com/winterhuan/oh-story-dsh/blob/main/CHANGELOG.md)。
+- **旧版工程升级提示**：Drama Skills `0.12.0` 之前的短剧文稿只浏览无需改动，续写或运行 `creator_markdown_check.py` 前需把旧字段名改为现行字段名；video-recap `0.7+` 续跑旧 `work/` 时需去掉 `--edit-mode dub`、`--review-narration` 等已移除参数。video-recap `1.x` 以四套片型手册取代 `long-form.md` 并移除审片台与素材库，续做旧工程时先按新片型重新确认（`timeline.json` v3 不变）。完整说明见仓库 [README](https://github.com/zenstory-ai/oh-story-dsh#升级到新版本后要做什么) 与 [CHANGELOG](https://github.com/zenstory-ai/oh-story-dsh/blob/main/CHANGELOG.md)。
 
 ---
 

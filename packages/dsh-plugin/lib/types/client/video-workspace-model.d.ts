@@ -21,6 +21,18 @@ export declare function videoSubtitleArtifact(project: VideoProject): VideoArtif
 export declare function editVideoNarration(content: string, index: number, text: string): string | undefined;
 /** Overlay wording only when the authored row still describes the same interval. Media stays intact. */
 export declare function videoDraftText(segment: VideoNarrativeSegment, content: string | undefined): string | undefined;
+/** The message a creator sends from 讨论: the work, the moment and the wording, never file paths or versions. */
+export declare function videoDiscussPrompt(input: {
+    readonly title: string;
+    readonly preview: string | undefined;
+    readonly time: number;
+    readonly segment?: VideoNarrativeSegment | undefined;
+    /** Whether the creator picked this segment rather than the frame on screen. */
+    readonly picked?: boolean | undefined;
+    readonly text?: string | undefined;
+}): string;
+/** The segment playing at `time`; `undefined` once playback has left every segment. */
+export declare function videoSegmentAt(segments: readonly VideoNarrativeSegment[], spans: (segment: VideoNarrativeSegment) => readonly VideoTimeRange[], time: number, selectedId: string | undefined): string | undefined;
 export declare function videoSourceRange(project: Pick<VideoProject, "root" | "previews" | "narrative">, segment: VideoNarrativeSegment, files: readonly GameWorkspaceFile[]): VideoTimeRange | undefined;
 export interface VideoCanvasNode extends CreativeCanvasNode {
     readonly segment?: VideoNarrativeSegment | undefined;

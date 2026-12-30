@@ -1,10 +1,14 @@
 # Validation
 
-## Unreleased upstream behavior alignment
+## 0.2.2 upstream behavior alignment
 
-This checkout syncs the fork with upstream `zenstory-ai/oh-story-dsh` through `b920a75afe434ac2e104d4da3fdfd315650e333b` while retaining official Ego integration and fixed Git publication. The release checks below record earlier versions and are historical evidence.
+This checkout syncs the fork with official `v0.2.1` (`0f34c8c4bf129aad75764a7d1bfed31d52a5e805`) while retaining official Ego integration and fixed Git publication. The default host is DSH `0.4.0-rc.2`, with an independent `0.3.0-rc.1` compatibility project.
 
-Upstream validation record: `@oh-story/dsh` 0.1.28 on DeepSeek Harness `0.2.2-rc.5`, with release-gate coverage of `0.2.0-rc.2` and real `deepseek-official/deepseek-flash` provider validation. Local aggregate acceptance passed on 2026-11-22.
+On December 30, 2026, `pnpm verify` passed lint, type checks on both host lines, all four asset parity checks, DSH and DOM boundaries, host declaration checks, 4 update-script tests, 34 host-script tests, 523 unit tests in 52 files, and the build with its import and packaging checks. The run used `VITEST_MAX_WORKERS=1`; the four initial subprocess timeouts passed when rerun serially.
+
+Real-client acceptance and fixed remote Git installation remain pending. The release checks below record earlier versions and are historical evidence.
+
+Upstream validation record: `@winterhuan/oh-story-dsh` 0.1.28 on DeepSeek Harness `0.2.2-rc.5`, with release-gate coverage of `0.2.0-rc.2` and real `deepseek-official/deepseek-flash` provider validation. Local aggregate acceptance passed on 2026-11-22.
 
 ## 0.1.28 release evidence
 
@@ -19,7 +23,7 @@ Upstream validation record: `@oh-story/dsh` 0.1.28 on DeepSeek Harness `0.2.2-rc
 ### Release gates
 
 - **Local aggregate acceptance:** passed 2026-11-22 (`pnpm verify`, `pnpm test:dsh` on `0.2.2-rc.5`, `pnpm test:dsh:rc` on `0.2.0-rc.2`, `node scripts/release.mjs check --tag v0.1.28`).
-- **Paid provider:** passed 2026-11-22. `pnpm test:dsh:real` ran packed `@oh-story/dsh` on DSH `0.2.2-rc.5` with `deepseek-official/deepseek-flash`: `{"ok":true,"dshVersion":"0.2.2-rc.5","provider":"deepseek-official","model":"deepseek-flash","skills":["story-review","short-drama-review"],"roleCalls":4,"successfulRoles":2,"durableSessionEvents":{"story":178,"drama":92},"projectUnchanged":true}`. The operator-authorized credential was injected in-memory from Railway and never printed, written to disk, or logged.
+- **Paid provider:** passed 2026-11-22. `pnpm test:dsh:real` ran packed `@winterhuan/oh-story-dsh` on DSH `0.2.2-rc.5` with `deepseek-official/deepseek-flash`: `{"ok":true,"dshVersion":"0.2.2-rc.5","provider":"deepseek-official","model":"deepseek-flash","skills":["story-review","short-drama-review"],"roleCalls":4,"successfulRoles":2,"durableSessionEvents":{"story":178,"drama":92},"projectUnchanged":true}`. The operator-authorized credential was injected in-memory from Railway and never printed, written to disk, or logged.
 
 ## 0.1.27 release evidence
 
@@ -39,7 +43,7 @@ Upstream validation record: `@oh-story/dsh` 0.1.28 on DeepSeek Harness `0.2.2-rc
 - Oh Story 0.10.5 (`41a9b6c855d7`), 14 Skills, 7 Roles and `agents_version` 44; Drama Skills 0.12.0 (`047ae8625021`), 12 Skills with all 7 scripted-Skill selftests passing and `EP001` demo fixtures synced; NovelToGame 0.9.0 (`48328cd756cd`), 5 Skills with no bundled examples; video-recap-skills 0.7.1 (`36df69fe9e70`), `video-recap` + `video-reference`. All four were synced from clean checkouts of the release tags.
 - Drama 0.12.0 contract adaptations: `drama-adapters.ts` points all five bundled adapters at `short-drama-produce/references/builtin-providers.md`, narrows `minimax-h3` required environment variables to `MINIMAX_API_KEY` and `MINIMAX_VIDEO_MODEL`, and reflects the built-in `seedance`/`minimax-h3` default admission of `reference_audio` alongside explicit `reference_roles` on custom external configs; `drama-production.ts` reads `### 首帧提示词` with a `### 冻结关键帧提示词` fallback, supports `开场画面`/`动作过程` and `GROUP-*` headings, and avoids misclassifying `造型状态`; `short-drama-edit` and composition prompts match 0.12.0 `GROUP-*` accounting and same-aspect-ratio auto-scaling.
 - NovelToGame 0.9.0 graybox cold-start playtesting is mapped to the same DSH subagent boundary as `game-qa` Round 1; `video-project.ts` surfaces `promo_copy.json`, `sfx_plan.json`, `original_subtitles.json` and `narration_lint.json`.
-- Between DSH `0.2.2-rc.1` and `0.2.2-rc.3`, the client UI, store and skill peer declarations are unchanged, and `dsh-subagent` and `dsh-tools` preserve compatibility with the dual-shape activation and hook contracts. `check-dsh-boundary.ts` now scans all 72 non-plugin files recursively, `native-dsh-smoke.ts` verifies game-preview inline-script blocking via `securitypolicyviolation`, and short-drama canvas asset cards size cleanly for two-line Chinese copy without clipping. Showcase screenshots in `docs/images/` were refreshed from packaged `@oh-story/dsh` 0.1.26 running in official DSH `0.2.2-rc.1` Web.
+- Between DSH `0.2.2-rc.1` and `0.2.2-rc.3`, the client UI, store and skill peer declarations are unchanged, and `dsh-subagent` and `dsh-tools` preserve compatibility with the dual-shape activation and hook contracts. `check-dsh-boundary.ts` now scans all 72 non-plugin files recursively, `native-dsh-smoke.ts` verifies game-preview inline-script blocking via `securitypolicyviolation`, and short-drama canvas asset cards size cleanly for two-line Chinese copy without clipping. Showcase screenshots in `docs/images/` were refreshed from packaged `@winterhuan/oh-story-dsh` 0.1.26 running in official DSH `0.2.2-rc.1` Web.
 - On 2026-11-15, `pnpm verify:release` passed with the four upstream release checkouts: lint, typecheck, four parity checks, the DSH boundary, release and upstream-update tests, 251 unit/contract tests across 34 files, and the build. Packaged Chrome on DSH `0.2.2-rc.1`, `0.2.0-rc.2` and `0.2.2-rc.3` returned `"ok": true`; a separate packaged Chrome run on `0.2.1-rc.5` also returned `"ok": true`.
 
 ### Release gates

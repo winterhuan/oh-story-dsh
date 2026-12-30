@@ -1,6 +1,11 @@
 import type { Context as ClientContext } from "@deepseek-ai/cordis";
 export declare const name = "oh-story";
 export declare const inject: string[];
+declare module "@deepseek-ai/cordis" {
+    interface Events {
+        "connection/reset"(): void;
+    }
+}
 declare module "@deepseek-ai/dsh-client-ui-slots" {
     interface SlotMap {
         "oh-story.workspace": {

@@ -38,6 +38,13 @@ export type ValidatedProductionIntent = {
     readonly expectedOutputs?: number | undefined;
     readonly prompt?: string | undefined;
 };
+/**
+ * An invalid production intent. This module is shared with the browser bundle, so it cannot import
+ * DSH's Host-side `ToolArgsError`; the oh_story_production tool rethrows this error as one.
+ */
+export declare class ProductionIntentError extends Error {
+    readonly name = "ProductionIntentError";
+}
 /** Validate the cross-runtime UI intent without reading or mutating workspace state. */
 export declare function validateProductionIntent<A extends ProductionIntentAction>(args: ProductionIntentArgs & {
     readonly action: A;

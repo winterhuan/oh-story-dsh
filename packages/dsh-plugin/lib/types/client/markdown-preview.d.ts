@@ -1,3 +1,4 @@
+import type { Ref, UIEventHandler } from "react";
 export declare function isSafeImageSrc(src: string): boolean;
 export type ImageSrcResolver = (src: string, basePath?: string) => string | undefined;
 type Alignment = "left" | "center" | "right" | undefined;
@@ -34,10 +35,12 @@ export type MarkdownBlock = {
     readonly lines: readonly string[];
 };
 export declare function parseMarkdownBlocks(markdown: string): MarkdownBlock[];
-export declare function MarkdownPreview({ content, label, resolveImageSrc }: {
+export declare function MarkdownPreview({ content, label, resolveImageSrc, scrollRef, onScroll }: {
     readonly content: string;
     readonly label: string;
     readonly resolveImageSrc?: ImageSrcResolver | undefined;
+    readonly scrollRef?: Ref<HTMLElement> | undefined;
+    readonly onScroll?: UIEventHandler<HTMLElement> | undefined;
 }): import("react/jsx-runtime").JSX.Element;
 export {};
 //# sourceMappingURL=markdown-preview.d.ts.map

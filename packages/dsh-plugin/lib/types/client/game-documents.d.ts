@@ -15,6 +15,8 @@ export interface GameDocumentEditor {
     readonly onRememberPosition: () => void;
     readonly onRetry: () => void;
 }
+/** Notes a creator would open. The build output, tool data and hidden folders are the game's own files. */
+export declare function isGameNote(relativePath: string): boolean;
 export declare function GameDocuments({ project, files, editor, onChat, fileReadError, onRetryRead, resolveImageSrc, justSaved }: {
     readonly project: GameProject;
     readonly files: readonly GameWorkspaceFile[];

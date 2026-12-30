@@ -1,4 +1,4 @@
-import type { DramaDocumentTarget, DramaEpisodeProduction } from "./drama-production.js";
+import { type DramaDocumentTarget, type DramaEpisodeProduction } from "./drama-production.js";
 import type { CanvasPoint } from "./production-runtime.js";
 export type ProductionCanvasNodeKind = "story" | "asset" | "shot";
 export type ProductionCanvasEdgeKind = "story" | "reference" | "sequence";

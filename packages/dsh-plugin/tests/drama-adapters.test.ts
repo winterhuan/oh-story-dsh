@@ -1,18 +1,22 @@
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
+import { visibleToAgentShell } from "../src/credential-env.js";
 import {
+  defaultAdapterConfigRoot,
   DRAMA_ADAPTER_ALIASES,
+  DRAMA_ADAPTER_CREDENTIALS,
   DRAMA_ADAPTER_CONFIG_ENV,
   DRAMA_ADAPTERS,
   dramaAdapterConfigDocument,
   dramaAdapterConfigPath,
   dramaAdapterStatuses,
   dramaAdapterSummary,
-  ensureDramaAdapterConfig
+  ensureDramaAdapterConfig,
+  environmentSettingStates
 } from "../src/drama-adapters.js";
 import { DRAMA_PYTHON, hostPython, VIDEO_PYTHON } from "../src/host-python.js";
 import { createDramaSkillProvider } from "../src/skill-provider.js";
@@ -36,9 +40,11 @@ function providerSection(document: string, heading: string): string {
 }
 
 describe("bundled Drama media adapters", () => {
-  it("names exactly the adapters the pinned upstream provider script accepts", async () => {
+  it("names every bundled DSH adapter the pinned upstream provider script accepts", async () => {
     const script = await readFile(join(dramaRoot, "short-drama-produce/scripts/provider_adapters.py"), "utf8");
-    const choices = /choices=\(([^)]*)\)/u.exec(script)?.[1]?.match(/"([^"]+)"/gu)?.map((entry) => entry.replaceAll('"', ""));
+    // Upstream Drama Skills 0.14.3 adds the sponsor gateway `hiapi`, which DSH intentionally does not register in the workbench.
+    const upstreamOnly = new Set(["hiapi"]);
+    const choices = /choices=\(([^)]*)\)/u.exec(script)?.[1]?.match(/"([^"]+)"/gu)?.map((entry) => entry.replaceAll('"', "")).filter((name) => !upstreamOnly.has(name));
     const expected = [...DRAMA_ADAPTERS.map((adapter) => adapter.name), ...Object.keys(DRAMA_ADAPTER_ALIASES)].sort();
     expect(choices?.sort()).toEqual(expected);
   });
@@ -168,14 +174,14 @@ print("builtin video admitted; non-video and undeclared custom rejected; explici
   });
 
   it("reports presence per adapter including v0.13.0 optional model/site env hints without exposing values", () => {
-    const statuses = dramaAdapterStatuses({
+    const statuses = dramaAdapterStatuses(environmentSettingStates({
       OPENAI_API_KEY: "sk-secret",
       OPENAI_IMAGE_MODEL: "gpt-image-2.6",
       MINIMAX_API_KEY: "mm",
       MINIMAX_VIDEO_MODEL: "",
       MINIMAX_BASE_URL: "https://api.minimaxi.com/v1",
       ARK_API_KEY: "ark"
-    });
+    }));
     expect(statuses.map((status) => [status.name, status.configured, status.missing])).toEqual([
       ["openai-image", true, []],
       ["seedance", false, ["SEEDANCE_MODEL"]],
@@ -196,6 +202,45 @@ print("builtin video admitted; non-video and undeclared custom rejected; explici
     expect(JSON.stringify(statuses)).not.toContain("sk-secret");
   });
 
+  it("reports which configured variables DSH hides from the Agent's shell, using DSH's own scrub rule", async () => {
+    const statuses = dramaAdapterStatuses(environmentSettingStates({ OPENAI_API_KEY: "sk", ARK_API_KEY: "ark", SEEDANCE_MODEL: "seedance-1" }));
+    expect(statuses.find((status) => status.name === "openai-image")?.hostOnly).toEqual(["OPENAI_API_KEY"]);
+    // SEEDANCE_MODEL passes DSH's scrub, so only the key is host-only.
+    expect(statuses.find((status) => status.name === "seedance")?.hostOnly).toEqual(["ARK_API_KEY"]);
+    expect(statuses.find((status) => status.name === "minimax-h3")?.hostOnly).toEqual([]);
+    // The verdict is DSH's: a variable is host-only exactly when scrubbedParentEnv() drops it.
+    const { scrubbedParentEnv } = await import("@deepseek-ai/dsh-subprocess");
+    const saved = { ...process.env };
+    try {
+      Object.assign(process.env, { OPENAI_API_KEY: "sk", ARK_API_KEY: "ark", SEEDANCE_MODEL: "seedance-1", MINIMAX_VIDEO_MODEL: "h3" });
+      const child = scrubbedParentEnv();
+      for (const name of ["OPENAI_API_KEY", "ARK_API_KEY", "SEEDANCE_MODEL", "MINIMAX_VIDEO_MODEL"]) {
+        expect(visibleToAgentShell(name)).toBe(name in child);
+      }
+    } finally {
+      for (const name of Object.keys(process.env)) if (!(name in saved)) Reflect.deleteProperty(process.env, name);
+      Object.assign(process.env, saved);
+    }
+    expect(new Set(DRAMA_ADAPTER_CREDENTIALS)).toEqual(new Set(DRAMA_ADAPTERS.flatMap((spec) => [...spec.requiredEnv, ...spec.optionalEnv])));
+    for (const spec of DRAMA_ADAPTERS) {
+      const status = statuses.find((item) => item.name === spec.name);
+      expect(status?.requiredEnv).toEqual(spec.requiredEnv);
+      expect(status?.optionalEnv?.map((item) => item.name)).toEqual(spec.optionalEnv);
+    }
+    const stored = dramaAdapterStatuses({ SEEDANCE_MODEL: { configured: true, source: "stored", secret: false } });
+    expect(stored.find((item) => item.name === "seedance")?.hostOnly).toEqual(["SEEDANCE_MODEL"]);
+  });
+
+  it("keeps the generated config out of /tmp on Linux, where DSH's bwrap sandbox mounts an empty /tmp", () => {
+    expect(defaultAdapterConfigRoot({ XDG_CACHE_HOME: "/home/a/.cache-x" }, "linux")).toBe("/home/a/.cache-x");
+    expect(defaultAdapterConfigRoot({}, "linux")).toBe(join(homedir(), ".cache"));
+    expect(defaultAdapterConfigRoot({ XDG_CACHE_HOME: "relative" }, "linux")).toBe(join(homedir(), ".cache"));
+    for (const platform of ["darwin", "win32"] as const) {
+      const env = { TMPDIR: "/project", TEMP: "/project", TMP: "/project" };
+      expect(defaultAdapterConfigRoot(env, platform)).toBe(join(homedir(), ".cache"));
+    }
+  });
+
   it("tells the produce Skill where the adapters are registered and which variables each needs", async () => {
     const provider = createDramaSkillProvider(dramaRoot);
     const listed = await provider.list({});
@@ -210,6 +255,18 @@ print("builtin video admitted; non-video and undeclared custom rejected; explici
 });
 
 describe("adapter config hardening", () => {
+  it("allows concurrent regeneration and replaces stale adapter commands", async () => {
+    const root = await mkdtemp(join(tmpdir(), "oh-story-adapters-"));
+    temporary.push(root);
+    const options = { env: {}, temporaryRoot: root };
+    const location = await ensureDramaAdapterConfig(dramaRoot, options);
+    await writeFile(location.path, "{}");
+    const results = await Promise.all(Array.from({ length: 4 }, () => ensureDramaAdapterConfig(dramaRoot, options)));
+    expect(results.every((result) => result.ok)).toBe(true);
+    expect(JSON.parse(await readFile(location.path, "utf8"))).toEqual(dramaAdapterConfigDocument(dramaRoot));
+    expect(await readdir(dirname(location.path))).toEqual([basename(location.path)]);
+  });
+
   it("reports a write failure instead of throwing when the directory cannot be created", async () => {
     const root = await mkdtemp(join(tmpdir(), "oh-story-adapters-"));
     temporary.push(root);

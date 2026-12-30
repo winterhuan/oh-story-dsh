@@ -1,3 +1,4 @@
+import type { MediaSettingState } from "./media-credentials.js";
 /**
  * Drama Skills generates no media by itself and neither does DeepSeek: every
  * image, video, speech, or music result comes from a provider adapter that
@@ -6,7 +7,8 @@
  * every project. This module names the bundled adapters (five as of Drama
  * Skills 0.7.1, one per `provider_adapters.py` choice), registers them for the
  * current DSH host so the Agent has a file to pass, and reports which host
- * environment variables are present — never their values.
+ * environment variables are present — never their values — and which of them
+ * DSH hides from the Agent's shell (`credential-env.ts`).
  */
 /** Upstream job modalities with a bundled adapter; `tts` is spoken dialogue (MiniMax Speech). */
 export type DramaAdapterModality = "image" | "video" | "tts" | "music";
@@ -34,8 +36,16 @@ export interface DramaAdapterStatus {
     readonly name: string;
     readonly label: string;
     readonly modality: DramaAdapterModality;
+    /** The variables the adapter refuses to run without, in display order. */
+    readonly requiredEnv: readonly string[];
+    /** Every required variable resolves (DSH credential store or launch environment). */
     readonly configured: boolean;
     readonly missing: readonly string[];
+    /**
+     * Required variables the Agent's shell never sees — secrets DSH scrubs from it, and anything saved
+     * only in DSH's credential store — so only `oh_story_media_run` forwards them.
+     */
+    readonly hostOnly: readonly string[];
     readonly optionalEnv?: readonly DramaAdapterOptionalEnvStatus[];
 }
 export interface DramaAdapterConfigLocation {
@@ -48,6 +58,7 @@ export declare const DRAMA_ADAPTER_CONFIG_ENV = "OH_STORY_DRAMA_ADAPTER_CONFIG";
 export declare const DRAMA_ADAPTERS: readonly DramaAdapterSpec[];
 /** Backward-compatible upstream provider CLI aliases (Drama Skills 0.13.0 keeps `gpt-image-2` for `openai-image`). */
 export declare const DRAMA_ADAPTER_ALIASES: Readonly<Record<string, string>>;
+export declare function defaultAdapterConfigRoot(env?: NodeJS.ProcessEnv, platform?: NodeJS.Platform): string;
 /**
  * The generated file is keyed by the skill root so two DSH profiles running
  * different plugin installs never overwrite each other's registration.
@@ -71,8 +82,16 @@ export declare function ensureDramaAdapterConfig(skillRoot: string, options?: {
 }): Promise<DramaAdapterConfigLocation & {
     readonly ok: boolean;
 }>;
-/** Presence only: a variable counts as configured when it is set and non-empty. */
-export declare function dramaAdapterStatuses(env?: NodeJS.ProcessEnv): DramaAdapterStatus[];
+/**
+ * Every variable a bundled adapter reads. `oh_story_media_run` resolves each one through DSH's
+ * credential service and hands it to the child: secrets because DSH scrubs them from the shell,
+ * and the rest because a value saved only in DSH's store is not in the process environment.
+ */
+export declare const DRAMA_ADAPTER_CREDENTIALS: readonly string[];
+/** Presence in the launch environment only, for a Host without DSH's credential service. */
+export declare function environmentSettingStates(env?: NodeJS.ProcessEnv): Record<string, MediaSettingState>;
+/** Presence only: a variable counts as configured when it resolves to a non-empty value. */
+export declare function dramaAdapterStatuses(states?: Readonly<Record<string, MediaSettingState>>): DramaAdapterStatus[];
 /** One line per adapter for Skill text: `gpt-image-2 (image: OPENAI_API_KEY)`. */
 export declare function dramaAdapterSummary(): string;
 //# sourceMappingURL=drama-adapters.d.ts.map

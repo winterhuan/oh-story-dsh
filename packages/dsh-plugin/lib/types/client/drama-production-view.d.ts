@@ -1,5 +1,6 @@
 import type { DramaAdapterStatus } from "../drama-adapters.js";
 import { targetDisplayName, type DramaDocumentTarget, type DramaEpisodeProduction, type DramaProductionSection, type DramaShot } from "./drama-production.js";
+import type { MediaSettingState } from "../media-credentials.js";
 export { targetDisplayName };
 import type { CanvasViewport } from "./canvas-viewport.js";
 import { type DramaMediaVersion } from "./production-canvas.js";
@@ -14,8 +15,11 @@ export interface DramaAdapterOptionalEnvStatus {
 export type DramaAdapterPreflightStatus = DramaAdapterStatus & {
     readonly optionalEnv?: readonly DramaAdapterOptionalEnvStatus[] | undefined;
 };
-/** Mirror of the host `/oh-story/drama-preflight` summary: presence only, never values. */
+/** Mirror of the host `/api/oh-story/drama-preflight` summary: presence only, never values. */
 export interface DramaPreflight {
+    readonly writable: boolean;
+    readonly readOnly?: readonly string[];
+    readonly settings: Readonly<Record<string, MediaSettingState>>;
     readonly python: {
         readonly ok: boolean;
         readonly version?: string;
@@ -61,6 +65,8 @@ interface Props {
     readonly onRefresh: () => void;
 }
 export declare function versionsForShot(shot: DramaShot, versions: readonly DramaMediaVersion[]): DramaMediaVersion[];
+export declare function cleanAssetDescription(raw: string | undefined): string | undefined;
+export declare function formatAudioTrackLabel(raw: string): string;
 export declare function findAssembledCut(versions: readonly DramaMediaVersion[], libraryVersions: readonly DramaMediaVersion[] | undefined, episodeDirectory: string | undefined): DramaMediaVersion | undefined;
 export declare function compositionSources(production: DramaEpisodeProduction, sequence: readonly ProductionSequenceItem[], versions: readonly DramaMediaVersion[]): {
     shotId: string;
@@ -78,16 +84,49 @@ export interface DramaPipelineStep {
     readonly screenplayPath?: string | undefined;
     readonly section?: DramaProductionSection | undefined;
 }
-/** Glanceable non-blocking episode progress pills computed from real documents and outputs. */
+/** Glanceable non-blocking episode progress steps computed from real documents and outputs. */
 export declare function dramaPipelineProgress(production: DramaEpisodeProduction, documents: Readonly<Record<string, string>> | undefined, versions: readonly DramaMediaVersion[], libraryVersions: readonly DramaMediaVersion[] | undefined): readonly DramaPipelineStep[];
 export declare function productionCanvasAvailable(production: DramaEpisodeProduction, documents: Readonly<Record<string, string>> | undefined): boolean;
+export interface SequenceTimelineCut {
+    readonly id: string;
+    readonly index: number;
+    readonly label: string;
+    readonly title: string;
+    readonly startSeconds: number;
+    readonly durationSeconds: number;
+    readonly sourceId?: string | undefined;
+    readonly shotIds: readonly string[];
+    readonly sound?: string | undefined;
+}
+export interface SequenceTimelineSubtitle {
+    readonly id: string;
+    readonly cutIndex: number;
+    readonly startSeconds: number;
+    readonly endSeconds: number;
+    readonly text: string;
+}
+export interface SequenceTimelineAudio {
+    readonly id: string;
+    readonly kind: "sfx" | "voice" | "bgm" | "sound";
+    readonly startSeconds: number;
+    readonly endSeconds: number;
+    readonly label: string;
+}
+export interface SequenceTimelineModel {
+    readonly source: "cutlist" | "sequence";
+    readonly totalSeconds: number;
+    readonly cuts: readonly SequenceTimelineCut[];
+    readonly subtitles: readonly SequenceTimelineSubtitle[];
+    readonly audioCues: readonly SequenceTimelineAudio[];
+}
+export declare function buildSequenceTimeline(production: DramaEpisodeProduction | undefined, sequence: readonly ProductionSequenceItem[], documents: Readonly<Record<string, string>> | undefined, episodeDirectory?: string): SequenceTimelineModel;
 /**
  * DeepSeek writes the prompts; the pictures, videos, speech and music come from
  * provider APIs that the produce Skill calls. Nothing in the conversation says so,
  * and the keys live in the host environment, so the 生产 view states it up front —
  * as one compact status pill per concern, with the detail one click away.
  */
-export declare function ProductionStatus({ sessionId, diagnostics, onNavigate, onSectionChange, pipeline, initialPreflight, initialOpen }: {
+export declare function ProductionStatus({ sessionId, diagnostics, onNavigate, onSectionChange, pipeline, initialPreflight, initialOpen, inline, hasGeneratedMedia }: {
     readonly sessionId: string;
     readonly diagnostics: DramaEpisodeProduction["diagnostics"];
     readonly onNavigate: (target: DramaDocumentTarget) => void;
@@ -95,14 +134,20 @@ export declare function ProductionStatus({ sessionId, diagnostics, onNavigate, o
     readonly pipeline?: readonly DramaPipelineStep[] | undefined;
     readonly initialPreflight?: DramaPreflight | "failed" | undefined;
     readonly initialOpen?: boolean | undefined;
+    readonly inline?: boolean | undefined;
+    readonly hasGeneratedMedia?: boolean | undefined;
 }): import("react/jsx-runtime").JSX.Element;
 export declare function batchProductionCandidates(production: DramaEpisodeProduction, kind: "image" | "video"): Array<{
     readonly id: string;
     readonly prompt: string;
 }>;
 export declare function DramaProductionView(props: Props): import("react/jsx-runtime").JSX.Element;
-export declare function SequenceBoard(props: Pick<Props, "jobs" | "sequence" | "versions" | "onSequenceChange"> & {
+/** Speaks a `sequenceIssues` line in the creator's terms: the row number and shot name instead of its id. */
+export declare function sequenceIssueText(issue: string, sequence: readonly ProductionSequenceItem[], production: DramaEpisodeProduction | undefined): string;
+export declare function SequenceBoard(props: Pick<Props, "jobs" | "sequence" | "versions" | "onSequenceChange"> & Partial<Pick<Props, "onSelect" | "onSectionChange">> & {
+    readonly documents?: Readonly<Record<string, string>> | undefined;
     readonly libraryVersions?: readonly DramaMediaVersion[] | undefined;
+    readonly selections?: Readonly<Record<string, string>> | undefined;
     readonly onOpenMedia?: ((path: string) => void) | undefined;
     readonly production?: DramaEpisodeProduction;
     readonly episodeDirectory?: string;

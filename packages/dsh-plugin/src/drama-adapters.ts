@@ -1,7 +1,9 @@
-import { createHash } from "node:crypto";
-import { access, lstat, mkdir, rename, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { createHash, randomUUID } from "node:crypto";
+import { access, lstat, mkdir, rename, unlink, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { presentOnHost, visibleToAgentShell } from "./credential-env.js";
+import type { MediaSettingState } from "./media-credentials.js";
 
 /**
  * Drama Skills generates no media by itself and neither does DeepSeek: every
@@ -11,7 +13,8 @@ import { dirname, join, resolve } from "node:path";
  * every project. This module names the bundled adapters (five as of Drama
  * Skills 0.7.1, one per `provider_adapters.py` choice), registers them for the
  * current DSH host so the Agent has a file to pass, and reports which host
- * environment variables are present — never their values.
+ * environment variables are present — never their values — and which of them
+ * DSH hides from the Agent's shell (`credential-env.ts`).
  */
 /** Upstream job modalities with a bundled adapter; `tts` is spoken dialogue (MiniMax Speech). */
 export type DramaAdapterModality = "image" | "video" | "tts" | "music";
@@ -42,8 +45,16 @@ export interface DramaAdapterStatus {
   readonly name: string;
   readonly label: string;
   readonly modality: DramaAdapterModality;
+  /** The variables the adapter refuses to run without, in display order. */
+  readonly requiredEnv: readonly string[];
+  /** Every required variable resolves (DSH credential store or launch environment). */
   readonly configured: boolean;
   readonly missing: readonly string[];
+  /**
+   * Required variables the Agent's shell never sees — secrets DSH scrubs from it, and anything saved
+   * only in DSH's credential store — so only `oh_story_media_run` forwards them.
+   */
+  readonly hostOnly: readonly string[];
   readonly optionalEnv?: readonly DramaAdapterOptionalEnvStatus[];
 }
 
@@ -58,7 +69,7 @@ const ADAPTER_OPTIONAL_ENV_NOTES: Readonly<Record<string, readonly OptionalEnvDe
     {
       name: "OPENAI_IMAGE_MODEL",
       label: "默认图片模型",
-      note: "Drama 0.13.0 不再硬编码模型版本；未设置时须在任务 parameters.model 中显式指定模型 ID。"
+      note: "Drama 不硬编码模型版本；未设置时须在任务 parameters.model 中显式指定模型 ID。"
     },
     {
       name: "OPENAI_BASE_URL",
@@ -84,7 +95,7 @@ const ADAPTER_OPTIONAL_ENV_NOTES: Readonly<Record<string, readonly OptionalEnvDe
     {
       name: "MINIMAX_MUSIC_MODEL",
       label: "默认音乐模型",
-      note: "Drama 0.13.0 不再硬编码模型版本；未设置时须在任务 parameters.model 中显式指定模型 ID。"
+      note: "Drama 不硬编码模型版本；未设置时须在任务 parameters.model 中显式指定模型 ID。"
     },
     {
       name: "MINIMAX_BASE_URL",
@@ -188,7 +199,13 @@ export const DRAMA_ADAPTER_ALIASES: Readonly<Record<string, string>> = {
   "gpt-image-2": "openai-image"
 };
 
-/** Directory owned by this user: `/tmp` is world-writable on Linux, so the name carries the uid. */
+// A project .env may choose TMPDIR/TEMP/TMP. Never take an executable adapter config from there.
+// DSH protects HOME, USERPROFILE and XDG_* at launch. The user cache is also visible inside bwrap.
+export function defaultAdapterConfigRoot(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): string {
+  const cache = env.XDG_CACHE_HOME ?? "";
+  return platform === "linux" && cache.startsWith("/") ? cache : join(homedir(), ".cache");
+}
+
 function generatedDirectory(temporaryRoot: string): string {
   const uid = process.getuid?.();
   return join(temporaryRoot, uid === undefined ? "oh-story-dsh" : `oh-story-dsh-${String(uid)}`);
@@ -198,7 +215,7 @@ function generatedDirectory(temporaryRoot: string): string {
  * The generated file is keyed by the skill root so two DSH profiles running
  * different plugin installs never overwrite each other's registration.
  */
-export function dramaAdapterConfigPath(skillRoot: string, env: NodeJS.ProcessEnv = process.env, temporaryRoot = tmpdir()): DramaAdapterConfigLocation {
+export function dramaAdapterConfigPath(skillRoot: string, env: NodeJS.ProcessEnv = process.env, temporaryRoot = defaultAdapterConfigRoot(env)): DramaAdapterConfigLocation {
   const custom = env[DRAMA_ADAPTER_CONFIG_ENV] ?? "";
   if (custom !== "") return { path: resolve(custom), generated: false };
   const key = createHash("sha256").update(resolve(skillRoot)).digest("hex").slice(0, 12);
@@ -236,6 +253,10 @@ export function dramaAdapterConfigDocument(skillRoot: string, python = "python3"
   return { adapters };
 }
 
+// On Windows, simultaneous renames over the same target can fail even with distinct staging files.
+// Queue only writers targeting the same generated path and release the entry after the last write.
+const adapterWrites = new Map<string, Promise<boolean>>();
+
 /**
  * Register the bundled adapters for this host. A creator-owned config is left
  * untouched and only checked for existence.
@@ -244,42 +265,80 @@ export async function ensureDramaAdapterConfig(
   skillRoot: string,
   options: { readonly python?: string; readonly env?: NodeJS.ProcessEnv; readonly temporaryRoot?: string } = {}
 ): Promise<DramaAdapterConfigLocation & { readonly ok: boolean }> {
-  const location = dramaAdapterConfigPath(skillRoot, options.env ?? process.env, options.temporaryRoot ?? tmpdir());
+  const env = options.env ?? process.env;
+  const location = dramaAdapterConfigPath(skillRoot, env, options.temporaryRoot ?? defaultAdapterConfigRoot(env));
   if (!location.generated) {
     return { ...location, ok: await access(location.path).then(() => true, () => false) };
   }
+  const previous = adapterWrites.get(location.path) ?? Promise.resolve(true);
+  const write = previous.then(() => writeAdapterConfig(location.path, skillRoot, options.python ?? "python3"));
+  adapterWrites.set(location.path, write);
   try {
-    if (!(await privateDirectory(dirname(location.path)))) return { ...location, ok: false };
-    const existing = await lstat(location.path).catch(() => undefined);
-    if (existing !== undefined && !existing.isFile()) return { ...location, ok: false };
-    // Temp file + rename: a reader never sees a truncated document.
-    const staging = `${location.path}.${String(process.pid)}.tmp`;
-    await writeFile(staging, `${JSON.stringify(dramaAdapterConfigDocument(skillRoot, options.python ?? "python3"), null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
-    await rename(staging, location.path);
-    return { ...location, ok: true };
-  } catch {
-    return { ...location, ok: false };
+    return { ...location, ok: await write };
+  } finally {
+    if (adapterWrites.get(location.path) === write) adapterWrites.delete(location.path);
   }
 }
 
-/** Presence only: a variable counts as configured when it is set and non-empty. */
-export function dramaAdapterStatuses(env: NodeJS.ProcessEnv = process.env): DramaAdapterStatus[] {
+async function writeAdapterConfig(path: string, skillRoot: string, python: string): Promise<boolean> {
+  try {
+    if (!(await privateDirectory(dirname(path)))) return false;
+    const existing = await lstat(path).catch(() => undefined);
+    if (existing !== undefined && !existing.isFile()) return false;
+    // Temp file + rename: a reader never sees a truncated document.
+    const staging = `${path}.${randomUUID()}.tmp`;
+    await writeFile(staging, `${JSON.stringify(dramaAdapterConfigDocument(skillRoot, python), null, 2)}\n`, { encoding: "utf8", mode: 0o600, flag: "wx" });
+    try {
+      await rename(staging, path);
+    } catch (error) {
+      await unlink(staging).catch(() => undefined);
+      throw error;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Every variable a bundled adapter reads. `oh_story_media_run` resolves each one through DSH's
+ * credential service and hands it to the child: secrets because DSH scrubs them from the shell,
+ * and the rest because a value saved only in DSH's store is not in the process environment.
+ */
+export const DRAMA_ADAPTER_CREDENTIALS: readonly string[] = [...new Set(DRAMA_ADAPTERS.flatMap((adapter) => [...adapter.requiredEnv, ...adapter.optionalEnv]))];
+
+/** Presence in the launch environment only, for a Host without DSH's credential service. */
+export function environmentSettingStates(env: NodeJS.ProcessEnv = process.env): Record<string, MediaSettingState> {
+  const states: Record<string, MediaSettingState> = {};
+  for (const name of DRAMA_ADAPTER_CREDENTIALS) {
+    const secret = !visibleToAgentShell(name);
+    states[name] = presentOnHost(name, env) ? { configured: true, source: "environment", secret } : { configured: false, secret };
+  }
+  return states;
+}
+
+/** Presence only: a variable counts as configured when it resolves to a non-empty value. */
+export function dramaAdapterStatuses(states: Readonly<Record<string, MediaSettingState>> = environmentSettingStates()): DramaAdapterStatus[] {
+  const configured = (name: string): boolean => states[name]?.configured === true;
+  const shellBlind = (name: string): boolean => states[name]?.secret === true || states[name]?.source === "stored" || !visibleToAgentShell(name);
   return DRAMA_ADAPTERS.map((adapter) => {
-    const missing = adapter.requiredEnv.filter((name) => (env[name] ?? "") === "");
+    const missing = adapter.requiredEnv.filter((name) => !configured(name));
+    missing.push(...adapter.optionalEnv.filter((name) => states[name]?.source !== undefined && !configured(name)));
+    const hostOnly = adapter.requiredEnv.filter((name) => configured(name) && shellBlind(name));
     const descriptors = ADAPTER_OPTIONAL_ENV_NOTES[adapter.name];
-    const optionalEnv = descriptors?.map((item) => ({
-      name: item.name,
-      label: item.label,
-      configured: (env[item.name] ?? "") !== "",
-      note: item.note
-    }));
+    const optionalEnv = adapter.optionalEnv.map((name) => {
+      const item = descriptors?.find((candidate) => candidate.name === name);
+      return { name, label: item?.label ?? name, configured: configured(name), note: item?.note ?? "" };
+    });
     return {
       name: adapter.name,
       label: adapter.label,
       modality: adapter.modality,
+      requiredEnv: adapter.requiredEnv,
       configured: missing.length === 0,
       missing,
-      ...(optionalEnv === undefined ? {} : { optionalEnv })
+      hostOnly,
+      optionalEnv
     };
   });
 }

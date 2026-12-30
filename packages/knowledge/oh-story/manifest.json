@@ -1,12 +1,12 @@
 {
   "schemaVersion": 2,
   "upstream": {
-    "repository": "git@github.com:zenstory-ai/oh-story-claudecode.git",
-    "commit": "e0b7f2d7ec55802f31f2c1a7597eac22cece936c",
-    "releaseVersion": "0.13.2",
-    "agentsVersion": 47
+    "repository": "https://github.com/zenstory-ai/oh-story.git",
+    "commit": "7806f35843c1bd083f0d3f5c138e097f3564e47a",
+    "releaseVersion": "0.14.0",
+    "agentsVersion": 51
   },
-  "generatedAt": "2026-12-07T12:32:35.249Z",
+  "generatedAt": "2026-12-25T03:57:49.289Z",
   "skills": [
     "browser-cdp",
     "story",
@@ -45,23 +45,23 @@
     },
     {
       "path": "roles/character-designer.md",
-      "sha256": "6428a54ec6d0094cc374665916febbdf2c08d911a770096806eb8f933ae737e6",
-      "bytes": 6294
+      "sha256": "68e1de33cfa7260d22d60d644c2fc1830248e0b656be829866a6e7df257b84d2",
+      "bytes": 6807
     },
     {
       "path": "roles/consistency-checker.md",
-      "sha256": "dcc2829f0dc7f30f010c34271a37d3c880fde897382addcf3d61c471765ba1f9",
-      "bytes": 12134
+      "sha256": "ad7fa390cbb19f4560e45c100e1e6300205276fd13993f0210f6d6182eadcb12",
+      "bytes": 9321
     },
     {
       "path": "roles/narrative-writer.md",
-      "sha256": "677bd8029b5adb4e61fa2ee1bbf7aa11783bb53f35168ece95d80dd5be9860ed",
-      "bytes": 13931
+      "sha256": "baaf2047b01703716d1f2387f934f60f9b3efc9dbd793752ecd0f963c81f4030",
+      "bytes": 9522
     },
     {
       "path": "roles/story-architect.md",
-      "sha256": "2c284ed4efd99d6c0f97d5be0ececc700301c944be86debfb71ffa3114708568",
-      "bytes": 8625
+      "sha256": "1f6dc67407c607aa30c74dcf72a6937f10c489e78a59d5f8c124b7123bf78a41",
+      "bytes": 6655
     },
     {
       "path": "roles/story-explorer.md",
@@ -75,13 +75,13 @@
     },
     {
       "path": "skills/browser-cdp/SKILL.md",
-      "sha256": "3a012fe45aa26aa4c7ddadb38e744bf686699a0d98b26ef2ae4896ac69f9351c",
-      "bytes": 6253
+      "sha256": "2e4ecb1e0a731058ef094934a6f0a12191bc87f00cb76bca355f233c18d8460e",
+      "bytes": 6242
     },
     {
       "path": "skills/story-cover/SKILL.md",
-      "sha256": "49f0767b7efb6f9355ccb2c72b94cc4e03997266a5c39b433f72a518a0585c7e",
-      "bytes": 10466
+      "sha256": "9a587e01e78609856718d86489890a0b964351e833d1c6522fa280d27fdb0b44",
+      "bytes": 10287
     },
     {
       "path": "skills/story-cover/references/api-fallback.md",
@@ -90,28 +90,33 @@
     },
     {
       "path": "skills/story-cover/references/cover-styles.md",
-      "sha256": "60d13c2f9adbea77198c3d55d0f184bd885b5032b2058b6bef60eaa780b91ae2",
-      "bytes": 11986
+      "sha256": "afdd06a52edd31a70692f1788c6f6f767cc7b4c39a63e536e0a5d6f3ac910a55",
+      "bytes": 8176
     },
     {
       "path": "skills/story-deslop/SKILL.md",
-      "sha256": "fc65fb433538649de43c1299c717608850132e2337f2747eb0f87398ead76726",
-      "bytes": 9260
+      "sha256": "0265b0c4b25a5f92555777c9a975bae8c2da55356286cba7aa878d6f3ec6349d",
+      "bytes": 9804
     },
     {
       "path": "skills/story-deslop/references/banned-words.md",
-      "sha256": "964d1700e7428c16c524dd5c6870a02821e4cfdd34a5e756b30cdd861940b905",
-      "bytes": 4007
+      "sha256": "c29992963dbe807d9c3b165b8416a5bfa1cf8a9d2cc9dc6ce0b60e4ec7307ed3",
+      "bytes": 4209
     },
     {
       "path": "skills/story-deslop/references/deslop-guide.md",
-      "sha256": "9f186f44470728fd606922a4ad996fddd2a06846eb6d2af5e5c28f0b3256b264",
-      "bytes": 7626
+      "sha256": "f69474cf902071fb5f9952e9c0a072db2a660c71f0e787acf9f35a5459ab83c2",
+      "bytes": 7267
     },
     {
       "path": "skills/story-deslop/references/short-deslop.md",
-      "sha256": "c527b712bb7fc936916a038434c72c81b08ce6a0774b622c297d9bc802d1163c",
-      "bytes": 2142
+      "sha256": "35b360f6c00631b156a5812721bffca9b5e2e0ae828234a29375b4214b07825e",
+      "bytes": 2359
+    },
+    {
+      "path": "skills/story-deslop/references/signal-index.md",
+      "sha256": "4d7404fc084a1f3a3c5266f7a3e42d9665d4feabe003300c3b4d2f38fc3b941d",
+      "bytes": 2109
     },
     {
       "path": "skills/story-deslop/references/style-resolution.md",
@@ -119,14 +124,24 @@
       "bytes": 1519
     },
     {
+      "path": "skills/story-deslop/scripts/ai-patterns-long.js",
+      "sha256": "de101d227d7a6229793c06e09cf5553878d499341eb9172e9fd6a2d372cd6fea",
+      "bytes": 13985
+    },
+    {
+      "path": "skills/story-deslop/scripts/ai-patterns-short.js",
+      "sha256": "027effe905f356cd9e2fb8e358c8aa2954b2ea5259849e0c8ef7586d471ac32d",
+      "bytes": 4948
+    },
+    {
       "path": "skills/story-deslop/scripts/check-ai-patterns.js",
-      "sha256": "ad82a95586f97c01d0772c6c138dc31c85dd15668ba3aef56fe3440a53e5bbca",
-      "bytes": 125472
+      "sha256": "a2cd049f4775de9f4a89a54cb4e4a9d4849d2c43885953774c326476ee851c5d",
+      "bytes": 117739
     },
     {
       "path": "skills/story-deslop/scripts/check-degeneration.js",
-      "sha256": "a0d193ddfb32bb5b2f27a60fe9e0304f3806530cb40d29117b637a39d915a4a4",
-      "bytes": 27198
+      "sha256": "e917b3e4016b4507a1a845902ec645908f00f8461debdb343cf9ff1f2eb0048c",
+      "bytes": 29108
     },
     {
       "path": "skills/story-deslop/scripts/normalize-punctuation.js",
@@ -140,13 +155,13 @@
     },
     {
       "path": "skills/story-import/SKILL.md",
-      "sha256": "02d0ba39a014a2854363a193844f3b8bfad29867534c0bd02dec4535f157e4c6",
-      "bytes": 8976
+      "sha256": "fee86bca7c737acad0285286a11886b0cb3f49ee5be71aac4ddf3a4c9709e568",
+      "bytes": 8681
     },
     {
       "path": "skills/story-import/references/deep-analysis.md",
-      "sha256": "f4833fd259cc7ee44da00090572fc6bd2b32d60fd0d6d7aed3d1a665cac84ad9",
-      "bytes": 4392
+      "sha256": "518d18ebefdf22cf109b66a19538e20449fb287604442bf563e963796f69104e",
+      "bytes": 4473
     },
     {
       "path": "skills/story-import/references/import-report.md",
@@ -155,8 +170,8 @@
     },
     {
       "path": "skills/story-import/references/import-tracking.md",
-      "sha256": "c777361019e82d95a646c117613e2cacbf020645960a8fb2d1da9a2cbf7dcec7",
-      "bytes": 4633
+      "sha256": "224d358b0848b6064c59af3987784e65d2d3bf623611a8f3b88f22385ad51476",
+      "bytes": 5136
     },
     {
       "path": "skills/story-import/references/outline-reverse-rules.md",
@@ -170,13 +185,13 @@
     },
     {
       "path": "skills/story-import/references/structure-mapping-long.md",
-      "sha256": "6e7da994a26b6e3702c2b05378375af433b2202317b49d52d547d59f77961033",
-      "bytes": 11297
+      "sha256": "31356182d46ff31739d53cf96e2cdae5ee0170689c9b6ed0bf25498d84d4d71a",
+      "bytes": 11917
     },
     {
       "path": "skills/story-import/references/structure-mapping-short.md",
-      "sha256": "63f05728e2fe39033275c10f9ad6afffcdbb6d93d5e74d3a9ff18803a393eb57",
-      "bytes": 6391
+      "sha256": "a724310e11f84652e13154f832c35af8d9841f2944f3d5e17c77f6a390b478b3",
+      "bytes": 6668
     },
     {
       "path": "skills/story-import/scripts/build_outline_brief.js",
@@ -205,18 +220,18 @@
     },
     {
       "path": "skills/story-long-analyze/SKILL.md",
-      "sha256": "7dca0e175c6e7bd622e89d654a2841f8692ec0003868a273d83be9410c45598b",
-      "bytes": 7715
+      "sha256": "c841209859cb77b3820d6b83c9349138f1421c5b81a7f7a8b499feccb37fbf20",
+      "bytes": 7720
     },
     {
       "path": "skills/story-long-analyze/references/author-facing.md",
-      "sha256": "a791c00f59df1197cf6f8e2bdb2b4649a88340cef29e34f16a7f1d5591bf6bec",
-      "bytes": 8982
+      "sha256": "48614c98c9f21e1bc13cd98440aff4b46d9ed503180cb328447bb08e0c537c3f",
+      "bytes": 9080
     },
     {
       "path": "skills/story-long-analyze/references/pipeline-ops.md",
-      "sha256": "02c3235d6a1134e1cec31b092121d07680bb8f5e6eb0ef7febd18a75aa149064",
-      "bytes": 5878
+      "sha256": "14abda3c719421647225b31efb3bba1d6ed272ba1d35781730127aa1daf5f84d",
+      "bytes": 5917
     },
     {
       "path": "skills/story-long-analyze/references/stage1-golden-chapters.md",
@@ -230,8 +245,8 @@
     },
     {
       "path": "skills/story-long-analyze/references/stage3-plot-rhythm.md",
-      "sha256": "11cfc61e663c4959cef2e7a7484ed304fd6384d47322f45215145bed5ccd0ee6",
-      "bytes": 11936
+      "sha256": "63d2af60943244a8271726fc57e473a36091b2f4f8db9c05895c3d0a3dede56a",
+      "bytes": 12874
     },
     {
       "path": "skills/story-long-analyze/references/stage4-characters-settings.md",
@@ -240,8 +255,8 @@
     },
     {
       "path": "skills/story-long-analyze/references/stage5-report.md",
-      "sha256": "bfacfc940271c2165731d220770ecfc86335cd58c6814ee404a6034fe64e8b76",
-      "bytes": 2571
+      "sha256": "26a5cd0461b9569277519888d9ec4ff175ede205b567ec22cf204129b51b26d1",
+      "bytes": 2823
     },
     {
       "path": "skills/story-long-analyze/references/style-profile-generator.md",
@@ -280,13 +295,13 @@
     },
     {
       "path": "skills/story-long-scan/SKILL.md",
-      "sha256": "3010be2d435636446811200a9733efe2efecdaa946ca6356b26000cebcc13877",
-      "bytes": 7850
+      "sha256": "da5ca702d70210ac16211ae7c937f2ef2c5daf3162887622dde3beff27b2eaf9",
+      "bytes": 8061
     },
     {
       "path": "skills/story-long-scan/references/genre-trends.md",
-      "sha256": "b4aef53809f4532e6adabc6550ad2e29d046b0bfaf006738992b788db024bf8d",
-      "bytes": 4077
+      "sha256": "46f92a6871b714c70f8d766f7bc2bf020bb64b76ab47caaf0ce3da70808bf815",
+      "bytes": 4862
     },
     {
       "path": "skills/story-long-scan/references/platform-ciweimao.md",
@@ -310,18 +325,18 @@
     },
     {
       "path": "skills/story-long-scan/references/platform-qimao.md",
-      "sha256": "76dc2947c689e0f68820e647934233c9533b41a569676e66a718feb4ffc40f04",
-      "bytes": 2692
+      "sha256": "9e775e75af02f515d00caac665a2146ef39b7fa8659714e4a60235f26a94a095",
+      "bytes": 2709
     },
     {
       "path": "skills/story-long-scan/references/topic-decision.md",
-      "sha256": "8d134c9f6074ffabdbb75f372127cdb42aec497c9dc1e9f24b68bee62b29bd33",
-      "bytes": 4897
+      "sha256": "f4f9f4e1d6c108cf3970c92f603d341727d184f64df47204225a6fb8b9d2d72b",
+      "bytes": 4972
     },
     {
       "path": "skills/story-long-scan/scripts/aggregate-rank.js",
-      "sha256": "7281be9b45f7764cb6fd8b04b84df41b069b425ab058d829869f87ace225eacb",
-      "bytes": 33321
+      "sha256": "8400eb77b17fa53e0745e7d058b4b6acfe972ce3690edd89a77d3d8b154bc217",
+      "bytes": 33453
     },
     {
       "path": "skills/story-long-scan/scripts/cdp-utils.js",
@@ -355,18 +370,18 @@
     },
     {
       "path": "skills/story-long-scan/scripts/qimao-rank-scraper.js",
-      "sha256": "b7fe9457ea015aa584b36f34fd7c98013c8449aacf93ac7a6d09e8bb75999d62",
-      "bytes": 35334
+      "sha256": "9cc9aed78c3b297b27ae669522552c2470a36d3dca0baae722b7bb76da361a48",
+      "bytes": 34366
     },
     {
       "path": "skills/story-long-write/SKILL.md",
-      "sha256": "9ffb6d8d2f0ab1bc78fb5723cbc0437476339716fcd972eb9ad1f6fd5b8afb3f",
-      "bytes": 9731
+      "sha256": "265ceb1cc4fba898458976ce5c23004b9f605b3e16e02c2edc9d926a980c1d39",
+      "bytes": 9739
     },
     {
       "path": "skills/story-long-write/references/agent-calls.md",
-      "sha256": "62e4211c424fc85059ce9330a0e15855df9603b57fffd45e1350235e761a0b71",
-      "bytes": 4503
+      "sha256": "d7a8a144e9ed5b58f76863eddb04c13900b98b2ee0e60aea2726f65672bbe9c9",
+      "bytes": 4856
     },
     {
       "path": "skills/story-long-write/references/author-memory.md",
@@ -375,143 +390,233 @@
     },
     {
       "path": "skills/story-long-write/references/benchmark-recall.md",
-      "sha256": "ae24509c9789c1ee842b72fc5bf18f26345a8fca0d6436327d8d25a8be790af2",
-      "bytes": 4077
+      "sha256": "323bc37e1e906607794908c44cac40e6109eaf4d7e7636084374660c71492af7",
+      "bytes": 4273
     },
     {
       "path": "skills/story-long-write/references/flow-drafting.md",
-      "sha256": "741bc8dde33124f4965c84fd1e305525266074b0b61c0286afe3c1c28603315f",
-      "bytes": 10798
+      "sha256": "d11470598be4e0318f3b0ae1e6b9fa3106f1325130b3a827e482af2f391dde8f",
+      "bytes": 10891
     },
     {
       "path": "skills/story-long-write/references/flow-opening-plan.md",
-      "sha256": "a5c01faa977345def195539ce09fa13c3ee5d00633a82a0dfc879d57448890d4",
-      "bytes": 11880
+      "sha256": "ba142e9d2bf95f6e525938a4c2a48d621be146b896fc1ba0aef4c76bfe6366d8",
+      "bytes": 12055
     },
     {
       "path": "skills/story-long-write/references/flow-outline.md",
-      "sha256": "c01cbd5300da707a876cdeecc25ec413a10d36a1102bd31374e0b9414f0b4122",
-      "bytes": 11172
+      "sha256": "d29ff9a3ee09ec1878ca3b26b3821d7028cd91885dbe569f31e38b84ff1112b5",
+      "bytes": 12122
     },
     {
       "path": "skills/story-long-write/references/flow-revision.md",
-      "sha256": "080e59dddaa400d65fc6e5650828a06d1fa48c366ac9566a14960c72eafe34ac",
-      "bytes": 6913
+      "sha256": "8f22fb62d697cc531c9a42b0dd6810fbc2eb3243055d2e7ed13e0550b049146e",
+      "bytes": 6970
     },
     {
       "path": "skills/story-long-write/references/genre-styles/传统玄幻仙侠.md",
-      "sha256": "36e8781aa7f29d2dce99df31babec28c7e97fb4b51a53e82465e723643f74231",
-      "bytes": 15287
+      "sha256": "551dccfb573604273ea381e6a9c6343e20c1ad27b8719a9d010bbd68f44e3b2c",
+      "bytes": 15032
+    },
+    {
+      "path": "skills/story-long-write/references/genre-styles/刑侦探案悬疑.md",
+      "sha256": "afde7b75c0b0d21ece15385f039c5a44d776357a0442904002b4358cae6015c9",
+      "bytes": 14633
     },
     {
       "path": "skills/story-long-write/references/genre-styles/动漫男频衍生.md",
-      "sha256": "eb6de3073343bddcd96918c3e14c2bb49cf4ad4e2fcc80d9ea3923604fc8db91",
-      "bytes": 15522
+      "sha256": "8d3057e934f6ec66e710b89d0f24cf64d281d9d0e4bd65b9160418b98a8c1dda",
+      "bytes": 14607
     },
     {
       "path": "skills/story-long-write/references/genre-styles/历史架空权谋.md",
-      "sha256": "bb45e2d0e1e96f42b4feb6a2c35109a9f81021b62f5663ac87f77d61384775ad",
-      "bytes": 14936
+      "sha256": "7b055805fe2627b77cce0ebf2d7db8f2c84509d126dd44820074cce119060329",
+      "bytes": 14104
+    },
+    {
+      "path": "skills/story-long-write/references/genre-styles/历史脑洞天幕.md",
+      "sha256": "b45650536daa3e3da6985e030d5bdcc52d2c5edfd7f72500e2069c92e75c5597",
+      "bytes": 14757
     },
     {
       "path": "skills/story-long-write/references/genre-styles/双男主.md",
-      "sha256": "bc7f36bc0115a48f012942b82999276a820cec086e1de062e4c6cec3c5b74afa",
-      "bytes": 13948
+      "sha256": "eff207b102597af0842a26da108294345b27fd29377f0faab72573e7e89c5427",
+      "bytes": 13269
+    },
+    {
+      "path": "skills/story-long-write/references/genre-styles/古代种田经商.md",
+      "sha256": "409ea79c8846f293714acfba5410399a4a91a72667c937ad842a8c5b8d94744c",
+      "bytes": 14410
     },
     {
       "path": "skills/story-long-write/references/genre-styles/古言宅斗重生.md",
-      "sha256": "c6de66f691f762cb4849783535d91941b7c31d95ee1408f1493c0372d2d2a6e9",
-      "bytes": 15997
+      "sha256": "5c0e36a665a4fc5e19616ac6885594f19a7d65e04cdaff5a9bfe953d1822716a",
+      "bytes": 15048
+    },
+    {
+      "path": "skills/story-long-write/references/genre-styles/古言脑洞穿书.md",
+      "sha256": "554220f08236c10e380119982fece74261489d3193f428f70b427b65bde59b8d",
+      "bytes": 14768
     },
     {
       "path": "skills/story-long-write/references/genre-styles/女频年代军婚.md",
-      "sha256": "19ccb013edd28736b61dfd61c0601e06cac38a1399853e7c6e5acd089c37de5e",
-      "bytes": 15753
+      "sha256": "965b9e9facf1cd264d7f32df881c2c73621a8acbd048ff43c2f1efd244032d07",
+      "bytes": 14691
     },
     {
       "path": "skills/story-long-write/references/genre-styles/女频末世天灾囤货.md",
-      "sha256": "452843464412287a8020d3c1fbc09bc7f48c3dab06a6526c675ef58f0620c524",
-      "bytes": 15134
+      "sha256": "ef2e1956952ea06d40b3b96b0987ee727e3363b75b34b1eb00bd47805f01e7c4",
+      "bytes": 14141
+    },
+    {
+      "path": "skills/story-long-write/references/genre-styles/女频马甲星光.md",
+      "sha256": "73df8d1e13fe37598f7beadc36f60cbf11730c406fd31acc6c68365d3c27960a",
+      "bytes": 14606
     },
     {
       "path": "skills/story-long-write/references/genre-styles/官场商战职场.md",
-      "sha256": "cef2a79a4d5b6941937a08ac7d4e398dc26d88f55369857e85e23055db776999",
-      "bytes": 15206
+      "sha256": "504c94e1f048d382dbd4c449bbf65c99cf2a5ce7f5bee102b8ff51d180099978",
+      "bytes": 14533
     },
     {
-      "path": "skills/story-long-write/references/genre-styles/年代种田经商.md",
-      "sha256": "10cda8b7ddd36efdc3ab323912b66553b1bef7fd754957f3d16d4c1fc020ab61",
-      "bytes": 15457
+      "path": "skills/story-long-write/references/genre-styles/家族宗门修仙.md",
+      "sha256": "354e76680936eae865fd82fa9d769445552f7cbbd4aa3fd40b1834c9dc3f5766",
+      "bytes": 14690
     },
     {
       "path": "skills/story-long-write/references/genre-styles/幻想言情仙侠.md",
-      "sha256": "c27d1fab4ccf3c50edec5c73ed24fce0c1e962ecb938d0f565f4d20130d885ae",
-      "bytes": 15001
+      "sha256": "e9e1ea5e172e0b5a6af9b3e0602afea1db78852e8675ed2cdf1c60e68d085f08",
+      "bytes": 13256
+    },
+    {
+      "path": "skills/story-long-write/references/genre-styles/御兽全民转职.md",
+      "sha256": "813b2007a7fc461dde3ecf41ae2d9c72c415eacfe2497a85051067dd28d8d878",
+      "bytes": 14446
+    },
+    {
+      "path": "skills/story-long-write/references/genre-styles/快穿无限流.md",
+      "sha256": "4da5aad9a0dec823f05f163665de190b4b5a3500feb846b3361dc505a0e7f610",
+      "bytes": 14531
     },
     {
       "path": "skills/story-long-write/references/genre-styles/悬疑灵异.md",
-      "sha256": "74135491c9afd661f2ec3f3977e8bd0ab4981caabeb137ccc20e31b6ba9c3139",
-      "bytes": 16734
+      "sha256": "eabc22c6ec423d11cd78471d0397aef36be5f20034fcc86b1862c809893f7344",
+      "bytes": 15263
+    },
+    {
+      "path": "skills/story-long-write/references/genre-styles/抗战谍战军事.md",
+      "sha256": "be7bbb924c0b8cf3be1dca0215c5c2ff08ff83d2efe2b5c32c39131347dd1d5b",
+      "bytes": 14421
     },
     {
       "path": "skills/story-long-write/references/genre-styles/末世规则科幻.md",
-      "sha256": "9721d5849c2cb20add974aa634b33388efccd4a21a7a3e1755b58c941690679e",
-      "bytes": 15790
+      "sha256": "359eee87151ca3b3582a504991de55f933f78c8a3ea1551c5826f71a5339ed85",
+      "bytes": 14872
+    },
+    {
+      "path": "skills/story-long-write/references/genre-styles/游戏电竞体育.md",
+      "sha256": "70fc849c740e1acb6bdd9d7db2b0b38ec591efc00a6ff58b8b739e5c3f3de046",
+      "bytes": 14642
+    },
+    {
+      "path": "skills/story-long-write/references/genre-styles/爱国科研黑科技.md",
+      "sha256": "b83af7a00556f75ecfd2adb7e5c1731979403f6b4db2a06d4c1130ac216d2e6d",
+      "bytes": 14590
     },
     {
       "path": "skills/story-long-write/references/genre-styles/玄幻脑洞反套路.md",
-      "sha256": "a0f999d5c844214d72892f9035d6e2087d64c8968905e8bfab075ac00a9fdaec",
-      "bytes": 15456
+      "sha256": "4f21045fe939582a3904e2da8e8839c37fe1211258511e3c54f0e066dfad6c04",
+      "bytes": 15863
     },
     {
-      "path": "skills/story-long-write/references/genre-styles/现言脑洞快穿.md",
-      "sha256": "50047007da9e6ec4d3a2240ffae8950270b0962399bedd8c7c608d7dcf213021",
-      "bytes": 15319
+      "path": "skills/story-long-write/references/genre-styles/现言脑洞吃瓜.md",
+      "sha256": "d7372ec0c4eb4d87ce83be5356b95140e6ea53b87ae5b7590559e153383c2173",
+      "bytes": 14352
     },
     {
       "path": "skills/story-long-write/references/genre-styles/男频年代乡村.md",
-      "sha256": "3c3870eb25c877b3a6cdcfbcdcb4bc813bf4f33bcad19ffa5ced341314dc2b44",
-      "bytes": 15173
+      "sha256": "cccd7a8a6887cdb6fb3acbd167d2f58ff632385da13da3e7c8aa7cc1886f8e1d",
+      "bytes": 14368
     },
     {
-      "path": "skills/story-long-write/references/genre-styles/西幻游戏同人.md",
-      "sha256": "ba12d21cc9db577b3b7d9b08fa5ccf94ac7f6f678c787b1f8548b8be3ba2b2c3",
-      "bytes": 15883
+      "path": "skills/story-long-write/references/genre-styles/男频文娱华娱.md",
+      "sha256": "c8b9bd483e4dac0be81de2d73e066b07f8fd24104f565dbc60011319bf124009",
+      "bytes": 14477
+    },
+    {
+      "path": "skills/story-long-write/references/genre-styles/男频重生青春.md",
+      "sha256": "ad9fa273b5aabf6ce6bdf1c6d0dc0d23c0e2ce2cbf23f1241b26c2e10d62fe0e",
+      "bytes": 14696
+    },
+    {
+      "path": "skills/story-long-write/references/genre-styles/美食日常经营.md",
+      "sha256": "8cc307f79e443856bb8df08cd51ca11f5ca0a3c7baa83b81151a78a6ce7daf9e",
+      "bytes": 14765
+    },
+    {
+      "path": "skills/story-long-write/references/genre-styles/职场婚恋现实.md",
+      "sha256": "8a144aebe48569cf35e0696c49c05d24461cbedad8f0a591609085385260e5b5",
+      "bytes": 14682
+    },
+    {
+      "path": "skills/story-long-write/references/genre-styles/西方奇幻领主.md",
+      "sha256": "1d5923dd030b413ae79472ca8cf9f202a8b7c802436b7d53fa00e505e5791128",
+      "bytes": 14424
+    },
+    {
+      "path": "skills/story-long-write/references/genre-styles/诸天万界穿梭.md",
+      "sha256": "e926b451859007fed691e1270aa989ad95fdf032335ccd81f4268e0e50beba0d",
+      "bytes": 14585
     },
     {
       "path": "skills/story-long-write/references/genre-styles/豪门虐恋追妻.md",
-      "sha256": "36461c11b141b933287a888d7ffdfd6a861e8302461b1a79091df42faeb3408a",
-      "bytes": 15645
+      "sha256": "2001370312477ca8eac6a13256d311e834e4118876511e2f271055f7cbd8ce4b",
+      "bytes": 14901
     },
     {
       "path": "skills/story-long-write/references/genre-styles/通用长篇.md",
-      "sha256": "5e3c90766b59aa25aeb46aef67233d4f3e5fa0f6be422e94964b15077323d18e",
-      "bytes": 10839
+      "sha256": "74d6bcc3d8e9aff6c3f4239d619953e944a96b6f2011fd21d4ceec7563f63462",
+      "bytes": 10289
     },
     {
       "path": "skills/story-long-write/references/genre-styles/都市日常神豪.md",
-      "sha256": "71b9f8f693bfb65a71c067704596509b9a7023b753d72376716feb4b7444c7ea",
-      "bytes": 14753
+      "sha256": "b1b96322e05e9342f6d2646092dbfd5d8e2ba3457ebeee23ef7ba4c9d96d007e",
+      "bytes": 14432
     },
     {
       "path": "skills/story-long-write/references/genre-styles/都市脑洞系统.md",
-      "sha256": "5635ad2a99706b15cb6f650e3e6eeba351862e738eae4b38ce1dda79e3d6af76",
-      "bytes": 15361
+      "sha256": "6531aaf1c024af0ed3613c33e5cca956ff6a69e39b8295823ec35a13d263f317",
+      "bytes": 14313
+    },
+    {
+      "path": "skills/story-long-write/references/genre-styles/都市高手修真.md",
+      "sha256": "847f6f84d592329cfec0fc8a98a127526e08eceada3322c775cc5fc4278b39e4",
+      "bytes": 14386
     },
     {
       "path": "skills/story-long-write/references/genre-styles/都市高武异能.md",
-      "sha256": "26044c360c0788cf94ac2dd45da569abe7081a7dfad0f7e8aa2a403274c46254",
-      "bytes": 14779
+      "sha256": "ea647e8176beab2381cd29db23556c14444b53d22ea8240d5634128d4a342384",
+      "bytes": 14110
     },
     {
-      "path": "skills/story-long-write/references/genre-styles/青春甜宠文娱.md",
-      "sha256": "d0baed4d32ecc06fd4105f61f9e914b55e0cb985bc0dede9277c7f37d3472e23",
-      "bytes": 15753
+      "path": "skills/story-long-write/references/genre-styles/青春校园甜宠.md",
+      "sha256": "c2548debeb78bc67ebf4b555fe35dca433f79ba2cb491ecd89b17e333d11ae65",
+      "bytes": 15022
     },
     {
       "path": "skills/story-long-write/references/tracking-protocol.md",
       "sha256": "8d6b9755a10893eb4aedad6d76e1c68874fc698103526389f60c2337bb211733",
       "bytes": 6407
+    },
+    {
+      "path": "skills/story-long-write/scripts/ai-patterns-long.js",
+      "sha256": "de101d227d7a6229793c06e09cf5553878d499341eb9172e9fd6a2d372cd6fea",
+      "bytes": 13985
+    },
+    {
+      "path": "skills/story-long-write/scripts/ai-patterns-short.js",
+      "sha256": "027effe905f356cd9e2fb8e358c8aa2954b2ea5259849e0c8ef7586d471ac32d",
+      "bytes": 4948
     },
     {
       "path": "skills/story-long-write/scripts/author_memory_commit.js",
@@ -520,23 +625,23 @@
     },
     {
       "path": "skills/story-long-write/scripts/build_architect_brief.js",
-      "sha256": "9a6618574a92b46232e68880b8f610021ce3be72c22d6ffb79cc4e556ec1b591",
-      "bytes": 42959
+      "sha256": "84e3d8697fa0077ebec4a06e760f1f0db59d4b557dce8624480ee4a1a70aabb9",
+      "bytes": 43306
     },
     {
       "path": "skills/story-long-write/scripts/build_writer_prompt.js",
-      "sha256": "b460629cd9ffea352519d07edeac311ccbde3a17056db0f4e2bb3f9f75b38d9f",
-      "bytes": 117272
+      "sha256": "9f44ddc2e503116ca596f4592236c5fe7991186f31f5383c10feb02890fa4c38",
+      "bytes": 105958
     },
     {
       "path": "skills/story-long-write/scripts/check-ai-patterns.js",
-      "sha256": "ad82a95586f97c01d0772c6c138dc31c85dd15668ba3aef56fe3440a53e5bbca",
-      "bytes": 125472
+      "sha256": "a2cd049f4775de9f4a89a54cb4e4a9d4849d2c43885953774c326476ee851c5d",
+      "bytes": 117739
     },
     {
       "path": "skills/story-long-write/scripts/check-degeneration.js",
-      "sha256": "a0d193ddfb32bb5b2f27a60fe9e0304f3806530cb40d29117b637a39d915a4a4",
-      "bytes": 27198
+      "sha256": "e917b3e4016b4507a1a845902ec645908f00f8461debdb343cf9ff1f2eb0048c",
+      "bytes": 29108
     },
     {
       "path": "skills/story-long-write/scripts/check-outline-contract.js",
@@ -545,13 +650,13 @@
     },
     {
       "path": "skills/story-long-write/scripts/check-outline-copy.js",
-      "sha256": "8184bdf8b38cbe49953b7131380263ae97e1b8dfcc069240cdd5c0965ae5164f",
-      "bytes": 19496
+      "sha256": "185727f55c68e82d895331b54fea98f5c2cbd848ecbef408c389962ebd012f53",
+      "bytes": 21678
     },
     {
       "path": "skills/story-long-write/scripts/long_write_utils.js",
-      "sha256": "0926921f892de37e9641170f91a19112d440ca8ec4e4b30df10a05017084f147",
-      "bytes": 7783
+      "sha256": "178674ea469ad3d0a8b222fb898461fdd209d895f03c576959c806ff368c980b",
+      "bytes": 8448
     },
     {
       "path": "skills/story-long-write/scripts/normalize-punctuation.js",
@@ -565,13 +670,18 @@
     },
     {
       "path": "skills/story-long-write/scripts/recall_long_benchmark.js",
-      "sha256": "a1137c9f8fffc40e60ca51a162dd87938f5c0628dfbaf6ddaf82f3756e8bd55b",
-      "bytes": 57772
+      "sha256": "f80831e36610e3e25b36ed9e06ab032074c3fbccf4551e5948eb7947e78e7659",
+      "bytes": 58193
+    },
+    {
+      "path": "skills/story-long-write/scripts/slice_long_genre_pack.js",
+      "sha256": "94d571319c4aafe9ca68d813f58730fd41f0038530f10885655e1d3eed3a0607",
+      "bytes": 5769
     },
     {
       "path": "skills/story-long-write/scripts/storyctl.js",
-      "sha256": "a96e4c6e77ae4ce8004b6e67db9f835904ba0c11b2552a404466b603e72f5a27",
-      "bytes": 51885
+      "sha256": "3cc94e73b51792047302576bcfa60cd6f7f7b4c4e60e1839d9051c4e8ebb0daf",
+      "bytes": 51552
     },
     {
       "path": "skills/story-long-write/scripts/style-whitelist.js",
@@ -590,8 +700,8 @@
     },
     {
       "path": "skills/story-publish/SKILL.md",
-      "sha256": "164ecc019e9641152cf6bb00c3313ef1ffb8f64f0c3a25ecdb4089aaa10a2d0f",
-      "bytes": 8641
+      "sha256": "e06a67c97c202e8f8f8f4c66c99ed597ecf4c337a5ff4083d920f5dbffd29e13",
+      "bytes": 8062
     },
     {
       "path": "skills/story-publish/references/fanqie-content-tags.md",
@@ -615,8 +725,8 @@
     },
     {
       "path": "skills/story-publish/references/fanqie.md",
-      "sha256": "83463ad88a9d72ad7974f998d680fbb2be9331d86c08e08f4a49dfdfd35c04f7",
-      "bytes": 3552
+      "sha256": "b2b95ca91dd478885b117fb035efa58338b6ea84acb73f85b7e0ccd91eabe017",
+      "bytes": 4419
     },
     {
       "path": "skills/story-publish/scripts/check-publish-format.js",
@@ -625,33 +735,23 @@
     },
     {
       "path": "skills/story-review/SKILL.md",
-      "sha256": "b3fda6632dc399cf594442b667c3d2c92267d9c1fea521d591909de38426733d",
-      "bytes": 12832
+      "sha256": "766f5656e4a827d38926b709984db0dbba7f4e25337ca96e67b40de6dcbd567f",
+      "bytes": 13449
     },
     {
       "path": "skills/story-review/references/agent-prompts.md",
-      "sha256": "75f4bbdb6351ad19ee9cf4ae928c24751e3d4971cdfc5b73bba32992f3bb3d6a",
-      "bytes": 10023
-    },
-    {
-      "path": "skills/story-review/references/banned-words.md",
-      "sha256": "964d1700e7428c16c524dd5c6870a02821e4cfdd34a5e756b30cdd861940b905",
-      "bytes": 4007
+      "sha256": "6dd52deb0acb4d4fcaf9f6ef031eaab4b6c7c9a5a49cae99aec953432659a612",
+      "bytes": 7097
     },
     {
       "path": "skills/story-review/references/batch-review.md",
-      "sha256": "09dd0cd6dfd6fe7a84e09adb96ac26e939f6f78e581d75342bf78f35d499ec91",
-      "bytes": 2107
-    },
-    {
-      "path": "skills/story-review/references/deslop-guide.md",
-      "sha256": "9f186f44470728fd606922a4ad996fddd2a06846eb6d2af5e5c28f0b3256b264",
-      "bytes": 7626
+      "sha256": "87cb0a465cb1e39e2928c84050ec52c3116cd5a5d06ea0475eba9fc9242637a0",
+      "bytes": 2089
     },
     {
       "path": "skills/story-review/references/quality-rubric.md",
-      "sha256": "abd0e5a34142a7603aca29a946aa19d3a2eb74a031670fa5eaa45fabb5c850cb",
-      "bytes": 5584
+      "sha256": "a96dedf9d70245c4f15781d167b5b9763278e42809689befa6aad04193784802",
+      "bytes": 4578
     },
     {
       "path": "skills/story-review/references/review-tracking.md",
@@ -660,38 +760,38 @@
     },
     {
       "path": "skills/story-review/references/rubrics/fanqie.md",
-      "sha256": "b287fbab0129b2a2acca5b3bb5a6232b0dbb72700166e8c8e63069a60b2eaa6c",
-      "bytes": 1467
+      "sha256": "8f583a910e91644b016787f07df10a6ddf2c8b315284a042b7bc6e0dc63f4a42",
+      "bytes": 1515
     },
     {
       "path": "skills/story-review/references/rubrics/female.md",
-      "sha256": "f525f68476153d098a28dce255c8119f93892a95bb57608de1386a494263fc02",
-      "bytes": 2825
+      "sha256": "89b7ed01b8e26e4d41c70b5375fe99c55124c14d252430c1d8e473c8089ebf06",
+      "bytes": 2791
     },
     {
       "path": "skills/story-review/references/rubrics/qidian.md",
-      "sha256": "0237908ef03026b53d4633f77b56bf6f0ae372bffdbcff8f29e74f84921bd958",
-      "bytes": 1268
+      "sha256": "9fce23d0c5819c0f9a4f7444c1a0cafebae3d9a848447c9a98a434798a10ec1e",
+      "bytes": 1244
     },
     {
       "path": "skills/story-review/references/rubrics/short-shuang.md",
-      "sha256": "f79d3703746a0d8567177017dd1618819dccc7e76a75fbd3451288dfc35b10ba",
-      "bytes": 2176
+      "sha256": "6731ad154ee30964843b897c5cf0d5ae355f29e433723d75235b5c2e98222cde",
+      "bytes": 1940
     },
     {
       "path": "skills/story-review/references/rubrics/zhihu.md",
-      "sha256": "ef432bf8b3c52e20c89d28c9b31c79811da455598c1875bd52a2ad5e0ab6188c",
-      "bytes": 1968
+      "sha256": "262a2e1eddbea9a4d3e2edb6ed6225b404a694665baac0e632a981f7bd219691",
+      "bytes": 1661
     },
     {
       "path": "skills/story-review/references/short-deslop.md",
-      "sha256": "c527b712bb7fc936916a038434c72c81b08ce6a0774b622c297d9bc802d1163c",
-      "bytes": 2142
+      "sha256": "35b360f6c00631b156a5812721bffca9b5e2e0ae828234a29375b4214b07825e",
+      "bytes": 2359
     },
     {
       "path": "skills/story-review/references/solo.md",
-      "sha256": "a836ed8f06a2d4c7a3570ca7cbe3a89484a42674a87c0c26959a8b91bae8b877",
-      "bytes": 2563
+      "sha256": "9041c5b5535e5b674092baf5eb7756a7b19ba76577640d32a1976e6081a20515",
+      "bytes": 3404
     },
     {
       "path": "skills/story-review/references/style-resolution.md",
@@ -699,19 +799,24 @@
       "bytes": 1519
     },
     {
+      "path": "skills/story-review/scripts/ai-patterns-long.js",
+      "sha256": "de101d227d7a6229793c06e09cf5553878d499341eb9172e9fd6a2d372cd6fea",
+      "bytes": 13985
+    },
+    {
+      "path": "skills/story-review/scripts/ai-patterns-short.js",
+      "sha256": "027effe905f356cd9e2fb8e358c8aa2954b2ea5259849e0c8ef7586d471ac32d",
+      "bytes": 4948
+    },
+    {
       "path": "skills/story-review/scripts/check-ai-patterns.js",
-      "sha256": "ad82a95586f97c01d0772c6c138dc31c85dd15668ba3aef56fe3440a53e5bbca",
-      "bytes": 125472
+      "sha256": "a2cd049f4775de9f4a89a54cb4e4a9d4849d2c43885953774c326476ee851c5d",
+      "bytes": 117739
     },
     {
       "path": "skills/story-review/scripts/check-degeneration.js",
-      "sha256": "a0d193ddfb32bb5b2f27a60fe9e0304f3806530cb40d29117b637a39d915a4a4",
-      "bytes": 27198
-    },
-    {
-      "path": "skills/story-review/scripts/normalize-punctuation.js",
-      "sha256": "7878501392482365f385f279889b9e75b5934ad889cfdf37166a8873c0900db7",
-      "bytes": 19480
+      "sha256": "e917b3e4016b4507a1a845902ec645908f00f8461debdb343cf9ff1f2eb0048c",
+      "bytes": 29108
     },
     {
       "path": "skills/story-review/scripts/style-whitelist.js",
@@ -730,188 +835,288 @@
     },
     {
       "path": "skills/story-setup/SKILL.md",
-      "sha256": "66e17a0ca0f995afca8c1a6e381cf17e57b7dc8bc52c774d08b65f0231ff2279",
-      "bytes": 17346
+      "sha256": "42498d4660eea3d640288e3ec515fdfa2ce4e223f70cca2f4683c95e708d3d67",
+      "bytes": 17291
     },
     {
       "path": "skills/story-setup/references/agent-references/agent-quality.md",
-      "sha256": "e522443018c1675c549bef713a838930f93f1d2da5b306da9961d4123b9a98ce",
-      "bytes": 3714
+      "sha256": "a2c1425b30fb5f840b5ee5535009e25862657ee36febd505fa70ad969f92409b",
+      "bytes": 3886
     },
     {
       "path": "skills/story-setup/references/agent-references/agent-reference-profiles.md",
-      "sha256": "d68009c79bec9f5801a9d4468baa1ae50f35e7a6bc5ae724a14c12c11017a040",
-      "bytes": 4095
+      "sha256": "80184e2233bbaaa3a1aa782184cad745008ee97b15d37a892ec7ec9f14caf2ed",
+      "bytes": 2929
     },
     {
       "path": "skills/story-setup/references/agent-references/banned-words.md",
-      "sha256": "964d1700e7428c16c524dd5c6870a02821e4cfdd34a5e756b30cdd861940b905",
-      "bytes": 4007
+      "sha256": "c29992963dbe807d9c3b165b8416a5bfa1cf8a9d2cc9dc6ce0b60e4ec7307ed3",
+      "bytes": 4209
     },
     {
       "path": "skills/story-setup/references/agent-references/benchmark-recall.md",
-      "sha256": "ae24509c9789c1ee842b72fc5bf18f26345a8fca0d6436327d8d25a8be790af2",
-      "bytes": 4077
+      "sha256": "323bc37e1e906607794908c44cac40e6109eaf4d7e7636084374660c71492af7",
+      "bytes": 4273
     },
     {
       "path": "skills/story-setup/references/agent-references/benchmark-style-load.md",
-      "sha256": "60f74065b341870f0de90aab957cf4ded28e4e18c1acaa59058506bd5796537e",
-      "bytes": 10243
+      "sha256": "811b5655b32ab56474c4b156f727f603e86a46dc8962dafb1faa21a32750ec28",
+      "bytes": 9669
     },
     {
       "path": "skills/story-setup/references/agent-references/deslop-guide.md",
-      "sha256": "9f186f44470728fd606922a4ad996fddd2a06846eb6d2af5e5c28f0b3256b264",
-      "bytes": 7626
+      "sha256": "f69474cf902071fb5f9952e9c0a072db2a660c71f0e787acf9f35a5459ab83c2",
+      "bytes": 7267
     },
     {
       "path": "skills/story-setup/references/agent-references/flow-drafting.md",
-      "sha256": "741bc8dde33124f4965c84fd1e305525266074b0b61c0286afe3c1c28603315f",
-      "bytes": 10798
+      "sha256": "d11470598be4e0318f3b0ae1e6b9fa3106f1325130b3a827e482af2f391dde8f",
+      "bytes": 10891
     },
     {
       "path": "skills/story-setup/references/agent-references/flow-opening-plan.md",
-      "sha256": "a5c01faa977345def195539ce09fa13c3ee5d00633a82a0dfc879d57448890d4",
-      "bytes": 11880
+      "sha256": "ba142e9d2bf95f6e525938a4c2a48d621be146b896fc1ba0aef4c76bfe6366d8",
+      "bytes": 12055
     },
     {
       "path": "skills/story-setup/references/agent-references/flow-outline.md",
-      "sha256": "c01cbd5300da707a876cdeecc25ec413a10d36a1102bd31374e0b9414f0b4122",
-      "bytes": 11172
+      "sha256": "d29ff9a3ee09ec1878ca3b26b3821d7028cd91885dbe569f31e38b84ff1112b5",
+      "bytes": 12122
     },
     {
       "path": "skills/story-setup/references/agent-references/format-and-structure.md",
-      "sha256": "a09e49b1c66fabc9e7382f61c5b7902560004a52189dab4c1eedf7b2517e5521",
-      "bytes": 7083
+      "sha256": "c5b075faddac6bf16a17f08d0309821c210f940dd6c4830d898baf5dbac876c3",
+      "bytes": 6499
     },
     {
       "path": "skills/story-setup/references/agent-references/genre-readers.md",
-      "sha256": "7d51964964a00761c52119602347e8e9638cc11e374978db9c3ec13be34d0f3d",
-      "bytes": 6418
+      "sha256": "3f0b52a36f2ce55f99266ed9ab0da4d42a82bb55d0cfd66b159f43a6ca30f8d4",
+      "bytes": 6470
     },
     {
       "path": "skills/story-setup/references/agent-references/genre-styles/传统玄幻仙侠.md",
-      "sha256": "36e8781aa7f29d2dce99df31babec28c7e97fb4b51a53e82465e723643f74231",
-      "bytes": 15287
+      "sha256": "551dccfb573604273ea381e6a9c6343e20c1ad27b8719a9d010bbd68f44e3b2c",
+      "bytes": 15032
+    },
+    {
+      "path": "skills/story-setup/references/agent-references/genre-styles/刑侦探案悬疑.md",
+      "sha256": "afde7b75c0b0d21ece15385f039c5a44d776357a0442904002b4358cae6015c9",
+      "bytes": 14633
     },
     {
       "path": "skills/story-setup/references/agent-references/genre-styles/动漫男频衍生.md",
-      "sha256": "eb6de3073343bddcd96918c3e14c2bb49cf4ad4e2fcc80d9ea3923604fc8db91",
-      "bytes": 15522
+      "sha256": "8d3057e934f6ec66e710b89d0f24cf64d281d9d0e4bd65b9160418b98a8c1dda",
+      "bytes": 14607
     },
     {
       "path": "skills/story-setup/references/agent-references/genre-styles/历史架空权谋.md",
-      "sha256": "bb45e2d0e1e96f42b4feb6a2c35109a9f81021b62f5663ac87f77d61384775ad",
-      "bytes": 14936
+      "sha256": "7b055805fe2627b77cce0ebf2d7db8f2c84509d126dd44820074cce119060329",
+      "bytes": 14104
+    },
+    {
+      "path": "skills/story-setup/references/agent-references/genre-styles/历史脑洞天幕.md",
+      "sha256": "b45650536daa3e3da6985e030d5bdcc52d2c5edfd7f72500e2069c92e75c5597",
+      "bytes": 14757
     },
     {
       "path": "skills/story-setup/references/agent-references/genre-styles/双男主.md",
-      "sha256": "bc7f36bc0115a48f012942b82999276a820cec086e1de062e4c6cec3c5b74afa",
-      "bytes": 13948
+      "sha256": "eff207b102597af0842a26da108294345b27fd29377f0faab72573e7e89c5427",
+      "bytes": 13269
+    },
+    {
+      "path": "skills/story-setup/references/agent-references/genre-styles/古代种田经商.md",
+      "sha256": "409ea79c8846f293714acfba5410399a4a91a72667c937ad842a8c5b8d94744c",
+      "bytes": 14410
     },
     {
       "path": "skills/story-setup/references/agent-references/genre-styles/古言宅斗重生.md",
-      "sha256": "c6de66f691f762cb4849783535d91941b7c31d95ee1408f1493c0372d2d2a6e9",
-      "bytes": 15997
+      "sha256": "5c0e36a665a4fc5e19616ac6885594f19a7d65e04cdaff5a9bfe953d1822716a",
+      "bytes": 15048
+    },
+    {
+      "path": "skills/story-setup/references/agent-references/genre-styles/古言脑洞穿书.md",
+      "sha256": "554220f08236c10e380119982fece74261489d3193f428f70b427b65bde59b8d",
+      "bytes": 14768
     },
     {
       "path": "skills/story-setup/references/agent-references/genre-styles/女频年代军婚.md",
-      "sha256": "19ccb013edd28736b61dfd61c0601e06cac38a1399853e7c6e5acd089c37de5e",
-      "bytes": 15753
+      "sha256": "965b9e9facf1cd264d7f32df881c2c73621a8acbd048ff43c2f1efd244032d07",
+      "bytes": 14691
     },
     {
       "path": "skills/story-setup/references/agent-references/genre-styles/女频末世天灾囤货.md",
-      "sha256": "452843464412287a8020d3c1fbc09bc7f48c3dab06a6526c675ef58f0620c524",
-      "bytes": 15134
+      "sha256": "ef2e1956952ea06d40b3b96b0987ee727e3363b75b34b1eb00bd47805f01e7c4",
+      "bytes": 14141
+    },
+    {
+      "path": "skills/story-setup/references/agent-references/genre-styles/女频马甲星光.md",
+      "sha256": "73df8d1e13fe37598f7beadc36f60cbf11730c406fd31acc6c68365d3c27960a",
+      "bytes": 14606
     },
     {
       "path": "skills/story-setup/references/agent-references/genre-styles/官场商战职场.md",
-      "sha256": "cef2a79a4d5b6941937a08ac7d4e398dc26d88f55369857e85e23055db776999",
-      "bytes": 15206
+      "sha256": "504c94e1f048d382dbd4c449bbf65c99cf2a5ce7f5bee102b8ff51d180099978",
+      "bytes": 14533
     },
     {
-      "path": "skills/story-setup/references/agent-references/genre-styles/年代种田经商.md",
-      "sha256": "10cda8b7ddd36efdc3ab323912b66553b1bef7fd754957f3d16d4c1fc020ab61",
-      "bytes": 15457
+      "path": "skills/story-setup/references/agent-references/genre-styles/家族宗门修仙.md",
+      "sha256": "354e76680936eae865fd82fa9d769445552f7cbbd4aa3fd40b1834c9dc3f5766",
+      "bytes": 14690
     },
     {
       "path": "skills/story-setup/references/agent-references/genre-styles/幻想言情仙侠.md",
-      "sha256": "c27d1fab4ccf3c50edec5c73ed24fce0c1e962ecb938d0f565f4d20130d885ae",
-      "bytes": 15001
+      "sha256": "e9e1ea5e172e0b5a6af9b3e0602afea1db78852e8675ed2cdf1c60e68d085f08",
+      "bytes": 13256
+    },
+    {
+      "path": "skills/story-setup/references/agent-references/genre-styles/御兽全民转职.md",
+      "sha256": "813b2007a7fc461dde3ecf41ae2d9c72c415eacfe2497a85051067dd28d8d878",
+      "bytes": 14446
+    },
+    {
+      "path": "skills/story-setup/references/agent-references/genre-styles/快穿无限流.md",
+      "sha256": "4da5aad9a0dec823f05f163665de190b4b5a3500feb846b3361dc505a0e7f610",
+      "bytes": 14531
     },
     {
       "path": "skills/story-setup/references/agent-references/genre-styles/悬疑灵异.md",
-      "sha256": "74135491c9afd661f2ec3f3977e8bd0ab4981caabeb137ccc20e31b6ba9c3139",
-      "bytes": 16734
+      "sha256": "eabc22c6ec423d11cd78471d0397aef36be5f20034fcc86b1862c809893f7344",
+      "bytes": 15263
+    },
+    {
+      "path": "skills/story-setup/references/agent-references/genre-styles/抗战谍战军事.md",
+      "sha256": "be7bbb924c0b8cf3be1dca0215c5c2ff08ff83d2efe2b5c32c39131347dd1d5b",
+      "bytes": 14421
     },
     {
       "path": "skills/story-setup/references/agent-references/genre-styles/末世规则科幻.md",
-      "sha256": "9721d5849c2cb20add974aa634b33388efccd4a21a7a3e1755b58c941690679e",
-      "bytes": 15790
+      "sha256": "359eee87151ca3b3582a504991de55f933f78c8a3ea1551c5826f71a5339ed85",
+      "bytes": 14872
+    },
+    {
+      "path": "skills/story-setup/references/agent-references/genre-styles/游戏电竞体育.md",
+      "sha256": "70fc849c740e1acb6bdd9d7db2b0b38ec591efc00a6ff58b8b739e5c3f3de046",
+      "bytes": 14642
+    },
+    {
+      "path": "skills/story-setup/references/agent-references/genre-styles/爱国科研黑科技.md",
+      "sha256": "b83af7a00556f75ecfd2adb7e5c1731979403f6b4db2a06d4c1130ac216d2e6d",
+      "bytes": 14590
     },
     {
       "path": "skills/story-setup/references/agent-references/genre-styles/玄幻脑洞反套路.md",
-      "sha256": "a0f999d5c844214d72892f9035d6e2087d64c8968905e8bfab075ac00a9fdaec",
-      "bytes": 15456
+      "sha256": "4f21045fe939582a3904e2da8e8839c37fe1211258511e3c54f0e066dfad6c04",
+      "bytes": 15863
     },
     {
-      "path": "skills/story-setup/references/agent-references/genre-styles/现言脑洞快穿.md",
-      "sha256": "50047007da9e6ec4d3a2240ffae8950270b0962399bedd8c7c608d7dcf213021",
-      "bytes": 15319
+      "path": "skills/story-setup/references/agent-references/genre-styles/现言脑洞吃瓜.md",
+      "sha256": "d7372ec0c4eb4d87ce83be5356b95140e6ea53b87ae5b7590559e153383c2173",
+      "bytes": 14352
     },
     {
       "path": "skills/story-setup/references/agent-references/genre-styles/男频年代乡村.md",
-      "sha256": "3c3870eb25c877b3a6cdcfbcdcb4bc813bf4f33bcad19ffa5ced341314dc2b44",
-      "bytes": 15173
+      "sha256": "cccd7a8a6887cdb6fb3acbd167d2f58ff632385da13da3e7c8aa7cc1886f8e1d",
+      "bytes": 14368
     },
     {
-      "path": "skills/story-setup/references/agent-references/genre-styles/西幻游戏同人.md",
-      "sha256": "ba12d21cc9db577b3b7d9b08fa5ccf94ac7f6f678c787b1f8548b8be3ba2b2c3",
-      "bytes": 15883
+      "path": "skills/story-setup/references/agent-references/genre-styles/男频文娱华娱.md",
+      "sha256": "c8b9bd483e4dac0be81de2d73e066b07f8fd24104f565dbc60011319bf124009",
+      "bytes": 14477
+    },
+    {
+      "path": "skills/story-setup/references/agent-references/genre-styles/男频重生青春.md",
+      "sha256": "ad9fa273b5aabf6ce6bdf1c6d0dc0d23c0e2ce2cbf23f1241b26c2e10d62fe0e",
+      "bytes": 14696
+    },
+    {
+      "path": "skills/story-setup/references/agent-references/genre-styles/美食日常经营.md",
+      "sha256": "8cc307f79e443856bb8df08cd51ca11f5ca0a3c7baa83b81151a78a6ce7daf9e",
+      "bytes": 14765
+    },
+    {
+      "path": "skills/story-setup/references/agent-references/genre-styles/职场婚恋现实.md",
+      "sha256": "8a144aebe48569cf35e0696c49c05d24461cbedad8f0a591609085385260e5b5",
+      "bytes": 14682
+    },
+    {
+      "path": "skills/story-setup/references/agent-references/genre-styles/西方奇幻领主.md",
+      "sha256": "1d5923dd030b413ae79472ca8cf9f202a8b7c802436b7d53fa00e505e5791128",
+      "bytes": 14424
+    },
+    {
+      "path": "skills/story-setup/references/agent-references/genre-styles/诸天万界穿梭.md",
+      "sha256": "e926b451859007fed691e1270aa989ad95fdf032335ccd81f4268e0e50beba0d",
+      "bytes": 14585
     },
     {
       "path": "skills/story-setup/references/agent-references/genre-styles/豪门虐恋追妻.md",
-      "sha256": "36461c11b141b933287a888d7ffdfd6a861e8302461b1a79091df42faeb3408a",
-      "bytes": 15645
+      "sha256": "2001370312477ca8eac6a13256d311e834e4118876511e2f271055f7cbd8ce4b",
+      "bytes": 14901
     },
     {
       "path": "skills/story-setup/references/agent-references/genre-styles/通用长篇.md",
-      "sha256": "5e3c90766b59aa25aeb46aef67233d4f3e5fa0f6be422e94964b15077323d18e",
-      "bytes": 10839
+      "sha256": "74d6bcc3d8e9aff6c3f4239d619953e944a96b6f2011fd21d4ceec7563f63462",
+      "bytes": 10289
     },
     {
       "path": "skills/story-setup/references/agent-references/genre-styles/都市日常神豪.md",
-      "sha256": "71b9f8f693bfb65a71c067704596509b9a7023b753d72376716feb4b7444c7ea",
-      "bytes": 14753
+      "sha256": "b1b96322e05e9342f6d2646092dbfd5d8e2ba3457ebeee23ef7ba4c9d96d007e",
+      "bytes": 14432
     },
     {
       "path": "skills/story-setup/references/agent-references/genre-styles/都市脑洞系统.md",
-      "sha256": "5635ad2a99706b15cb6f650e3e6eeba351862e738eae4b38ce1dda79e3d6af76",
-      "bytes": 15361
+      "sha256": "6531aaf1c024af0ed3613c33e5cca956ff6a69e39b8295823ec35a13d263f317",
+      "bytes": 14313
+    },
+    {
+      "path": "skills/story-setup/references/agent-references/genre-styles/都市高手修真.md",
+      "sha256": "847f6f84d592329cfec0fc8a98a127526e08eceada3322c775cc5fc4278b39e4",
+      "bytes": 14386
     },
     {
       "path": "skills/story-setup/references/agent-references/genre-styles/都市高武异能.md",
-      "sha256": "26044c360c0788cf94ac2dd45da569abe7081a7dfad0f7e8aa2a403274c46254",
-      "bytes": 14779
+      "sha256": "ea647e8176beab2381cd29db23556c14444b53d22ea8240d5634128d4a342384",
+      "bytes": 14110
     },
     {
-      "path": "skills/story-setup/references/agent-references/genre-styles/青春甜宠文娱.md",
-      "sha256": "d0baed4d32ecc06fd4105f61f9e914b55e0cb985bc0dede9277c7f37d3472e23",
-      "bytes": 15753
+      "path": "skills/story-setup/references/agent-references/genre-styles/青春校园甜宠.md",
+      "sha256": "c2548debeb78bc67ebf4b555fe35dca433f79ba2cb491ecd89b17e333d11ae65",
+      "bytes": 15022
+    },
+    {
+      "path": "skills/story-setup/references/agent-references/long-architect-rules.md",
+      "sha256": "ff29f6d80b877a931b4056591ea744551a1a35d6ac597e5361463dad0542df10",
+      "bytes": 5626
+    },
+    {
+      "path": "skills/story-setup/references/agent-references/long-consistency-rules.md",
+      "sha256": "738a54a2d5e44e97c975b4539a4b5c06edd92b332451e30b0e769f35ffcb6653",
+      "bytes": 2973
     },
     {
       "path": "skills/story-setup/references/agent-references/long-quality.md",
-      "sha256": "179902ff5b5279cc04990f1c999b36954e34aeafa8c70e1f5f71dfa5c1d7e6bb",
-      "bytes": 3536
+      "sha256": "b87cc8284e9d34f0a6ee31e5c20806ce1f1d05b2e48a30c271b7116e7a10432c",
+      "bytes": 3740
+    },
+    {
+      "path": "skills/story-setup/references/agent-references/long-writer-rules.md",
+      "sha256": "5955005dd175d5af69bbe9139323015b19dbc222c06d9300e2836361969bec4f",
+      "bytes": 4929
     },
     {
       "path": "skills/story-setup/references/agent-references/short-deslop.md",
-      "sha256": "c527b712bb7fc936916a038434c72c81b08ce6a0774b622c297d9bc802d1163c",
-      "bytes": 2142
+      "sha256": "35b360f6c00631b156a5812721bffca9b5e2e0ae828234a29375b4214b07825e",
+      "bytes": 2359
     },
     {
       "path": "skills/story-setup/references/agent-references/short-quality.md",
       "sha256": "9a1f99e4aa1ebeb6282d451132ee16c97c6152c61d172a343c8337b5cc75461c",
       "bytes": 2891
+    },
+    {
+      "path": "skills/story-setup/references/agent-references/signal-index.md",
+      "sha256": "4d7404fc084a1f3a3c5266f7a3e42d9665d4feabe003300c3b4d2f38fc3b941d",
+      "bytes": 2109
     },
     {
       "path": "skills/story-setup/references/agent-references/style-resolution.md",
@@ -925,8 +1130,8 @@
     },
     {
       "path": "skills/story-short-analyze/SKILL.md",
-      "sha256": "b16a3ae290199300005cbd88e068fe1887f784b9d9206bd648320daa127ea129",
-      "bytes": 7009
+      "sha256": "7fb496f1ff158c1ff749fe229710436dab4271ff8d57ece08c62efe780ad8b7e",
+      "bytes": 7010
     },
     {
       "path": "skills/story-short-analyze/references/analysis-characters.md",
@@ -935,8 +1140,8 @@
     },
     {
       "path": "skills/story-short-analyze/references/analysis-short-genres.md",
-      "sha256": "e3fbd9d4e963e7541a2fd71e5cf2108222cb9ecb4d51e406f5092225c4074dbf",
-      "bytes": 7040
+      "sha256": "b85e346f5b22e29be3a1f5a48e51ffc4a70293ba58fb116d3ac8ec7df9b6e87f",
+      "bytes": 9595
     },
     {
       "path": "skills/story-short-analyze/references/analysis-short-mechanics.md",
@@ -955,18 +1160,18 @@
     },
     {
       "path": "skills/story-short-analyze/references/output-contract.md",
-      "sha256": "d0e6a5e6f2e21e792dc8642c3a78cccc81517a4918be674bc475dab2b0900c32",
-      "bytes": 7681
+      "sha256": "9c86c36d4173fe08a35293588eced7f0c23327e09e746ec8b1ce1e97fcc973e4",
+      "bytes": 7933
     },
     {
       "path": "skills/story-short-analyze/references/stage2-3-structure-emotion.md",
-      "sha256": "9efcf976f39f55c6698829b56e0924e90f082a5d020a652e6304c95b64778ec2",
-      "bytes": 10422
+      "sha256": "5b086cc9f69e3733d7c16728a53074f9ec6bb11841c2881ecfe9152d029014a9",
+      "bytes": 10664
     },
     {
       "path": "skills/story-short-analyze/references/stage4-6-reversal-summary.md",
-      "sha256": "4748fc1239a1863894a8003bca89427886ff351dc1ad5eb9c673ce07e3d70e2a",
-      "bytes": 17158
+      "sha256": "ac6c5cd50e7b1197a25dc7da4bea9f6f869c12793b0b65cbe611742f11c566e3",
+      "bytes": 17522
     },
     {
       "path": "skills/story-short-analyze/scripts/measure-short-metrics.js",
@@ -975,13 +1180,13 @@
     },
     {
       "path": "skills/story-short-analyze/scripts/validate-short-output.js",
-      "sha256": "d590c043e53b487651c8b5088876d58e16d5b80aa10a1cf2622814a1845826ab",
-      "bytes": 19965
+      "sha256": "d34b67403643ab9e7643bafb679b18ccfe0ae6b821d692a7aa118d5f51cf3b06",
+      "bytes": 20174
     },
     {
       "path": "skills/story-short-scan/SKILL.md",
-      "sha256": "c73837445ce24bb3e7305567c2effd70704dd9bb4b3ef6149454452b96006fde",
-      "bytes": 8477
+      "sha256": "8887f45b7c8b21190884a7dd6416928dfdc5c50d391e21bc13789e8ccee498d5",
+      "bytes": 7767
     },
     {
       "path": "skills/story-short-scan/references/manual-rank-input.md",
@@ -1000,18 +1205,18 @@
     },
     {
       "path": "skills/story-short-scan/references/real-market-data.md",
-      "sha256": "835c7585132572b65484ff9b7323b204b541fff24454de7769430a446bacf5a1",
-      "bytes": 4166
+      "sha256": "60c3ef301a8f8ee1343e8ad43a4f7b2c6be23378153f7e49f302f56dd2373658",
+      "bytes": 4793
     },
     {
       "path": "skills/story-short-scan/references/topic-match.md",
-      "sha256": "1abde14ff37d46ba4b522d8862769db630bb3706d3ec12fb9412089e1f721165",
-      "bytes": 3164
+      "sha256": "2ed6a79b657ff34bc76002b3f3e41018dae62f08cd3122b7d89df6445a09d663",
+      "bytes": 3545
     },
     {
       "path": "skills/story-short-scan/scripts/aggregate-rank.js",
-      "sha256": "7281be9b45f7764cb6fd8b04b84df41b069b425ab058d829869f87ace225eacb",
-      "bytes": 33321
+      "sha256": "8400eb77b17fa53e0745e7d058b4b6acfe972ce3690edd89a77d3d8b154bc217",
+      "bytes": 33453
     },
     {
       "path": "skills/story-short-scan/scripts/cdp-utils.js",
@@ -1030,13 +1235,13 @@
     },
     {
       "path": "skills/story-short-write/SKILL.md",
-      "sha256": "6c4f8d4a8d085cca4a77e169f416214044fafd072ed5a6c15073922ae84f5f3e",
-      "bytes": 15687
+      "sha256": "7a4012873cc28e56825c7a7eaf7243a78627a2a797c5cd4aaae39a81a03bb5b2",
+      "bytes": 9395
     },
     {
       "path": "skills/story-short-write/references/agent-calls.md",
-      "sha256": "b606228764a469de5dff33e0c2e99cb810fce3e4a52516d85024fbe958d717ff",
-      "bytes": 2323
+      "sha256": "c2ac055029addf0057b1865ca3459dde9b99b3e98179d17b4469acc184a63805",
+      "bytes": 2346
     },
     {
       "path": "skills/story-short-write/references/author-memory.md",
@@ -1045,78 +1250,148 @@
     },
     {
       "path": "skills/story-short-write/references/benchmark-recall.md",
-      "sha256": "81b99b5c01deda89dd3ce4f69233f0c441d582e608678f79ae789f02a27777c8",
-      "bytes": 3607
+      "sha256": "40c7fdc9c05099053524dcffa152d89cb206605834f6ac4c9c35ef9248fc6206",
+      "bytes": 3244
     },
     {
       "path": "skills/story-short-write/references/genre-styles/世情打脸.md",
-      "sha256": "5a409b26cad2425ee3c9460d182b7bedaf90ff328f01e676bd424e2d37ececfa",
-      "bytes": 14259
+      "sha256": "1152adbd371b43f51e0349ff593b2f2a2f2857fa3f368fd10903e521674b00fb",
+      "bytes": 13457
     },
     {
-      "path": "skills/story-short-write/references/genre-styles/仙侠奇幻末世.md",
-      "sha256": "4f70908c04e088b3390cdc781132370515c15358402712ca1d90d1316b53e0f2",
-      "bytes": 14975
+      "path": "skills/story-short-write/references/genre-styles/亲情温情救赎.md",
+      "sha256": "bd8c60d8eb3adeb68fda76127a394997c58757e310f61d7737cff801ee6630ee",
+      "bytes": 13456
+    },
+    {
+      "path": "skills/story-short-write/references/genre-styles/仙侠奇幻.md",
+      "sha256": "8f465fb505b5ffefa1d469628d649e7c628e18a89091bd55e3cb06d98a0d44b2",
+      "bytes": 13652
     },
     {
       "path": "skills/story-short-write/references/genre-styles/双男主.md",
-      "sha256": "76068762c3022367138d862f756b3c900516af753537108cccb4ba2799778e94",
-      "bytes": 14318
+      "sha256": "411f0e05d15f029b390056294c696ae3a51ae69dd71e83bb3c734bb45e01c874",
+      "bytes": 13520
+    },
+    {
+      "path": "skills/story-short-write/references/genre-styles/古言情缘.md",
+      "sha256": "4946e48028e7a82dd97e753ef2320b5fef50d32fb9a571df209d487571471ecd",
+      "bytes": 14023
     },
     {
       "path": "skills/story-short-write/references/genre-styles/复仇打脸.md",
-      "sha256": "0fbc09ca7c7efa671ecbca29f982cfb214c6ba92719c1b8006ef2d2973279441",
-      "bytes": 14392
+      "sha256": "182d1704e516ba8c2b94af319ae31190233eb0aa3f51125e74386b8b4cbf7486",
+      "bytes": 14561
+    },
+    {
+      "path": "skills/story-short-write/references/genre-styles/娱乐圈明星.md",
+      "sha256": "6ecdbbf509b877e362f95fe2e2e66f259d98d13f4007892060ccef6b7d34eb99",
+      "bytes": 13221
     },
     {
       "path": "skills/story-short-write/references/genre-styles/宅斗宫斗.md",
-      "sha256": "6017001d0ec4f64becb41a5f387d3f9d2793df984615ac241f572b142acfe5fb",
-      "bytes": 14334
+      "sha256": "48a091fe77cc0a1804c8b102f84e155a2608df6e34fa98e8fa9fbeea0d9df5ee",
+      "bytes": 13380
     },
     {
       "path": "skills/story-short-write/references/genre-styles/年代重生打脸.md",
-      "sha256": "65dc94b10547fb018a822a3b7214f979b3200b7026c6dd95cb15c003937388a0",
-      "bytes": 14109
+      "sha256": "5dc885b84dd72ccdcd9cf2c46f5f2d05801fe2d99ecaf573e324f001925c7b11",
+      "bytes": 13303
     },
     {
       "path": "skills/story-short-write/references/genre-styles/总裁豪门.md",
-      "sha256": "c9ea34bd022f1e3b4e02f7f4c0378709acf87d9d6d3fc6712bfa942ea7df8db6",
-      "bytes": 14119
+      "sha256": "d39815940806faf1a7bc45d672f6b53c9fd45b165756bccf7c68add810adab48",
+      "bytes": 14185
     },
     {
       "path": "skills/story-short-write/references/genre-styles/悬疑.md",
-      "sha256": "350abf7600d9c14017a9ab61343f7d5c3c61c20242dd735df7091e578ebabfa7",
-      "bytes": 15484
+      "sha256": "4181cc706488a504192bf2fe5e5cb706ec88523f21a7e1506df80de20a6c7fa3",
+      "bytes": 15550
+    },
+    {
+      "path": "skills/story-short-write/references/genre-styles/末世重生求生.md",
+      "sha256": "3aa52ec94220be4f3791ab7afeff3147603641a2fad724389847ed9f6cbe934a",
+      "bytes": 14636
     },
     {
       "path": "skills/story-short-write/references/genre-styles/校园青春暗恋.md",
-      "sha256": "bb162560a3e9a723835ac9fc24bd04aa2c5d0e76e5ad15fb711610d0d52590f0",
-      "bytes": 15109
+      "sha256": "43d357e9a5e31dd9df1c109729baed5f6229bc1ae1a5d29da3af95a6f3d3694b",
+      "bytes": 13037
     },
     {
       "path": "skills/story-short-write/references/genre-styles/甜宠.md",
-      "sha256": "fe547ee6b1a99347d237d1ee6d2af0cddc5439d425d431cb03f6915fcaef421a",
-      "bytes": 14207
+      "sha256": "6c63fd5fb4ab88e43b3db946760d7ee33154dd90726346c90ee98455881c918d",
+      "bytes": 13877
+    },
+    {
+      "path": "skills/story-short-write/references/genre-styles/男频历史架空.md",
+      "sha256": "121bee929ef2d2d8cdcd9d28b8303b3cd8d3fea2be73f450537f6166c98fca4f",
+      "bytes": 14654
+    },
+    {
+      "path": "skills/story-short-write/references/genre-styles/男频玄幻高武.md",
+      "sha256": "2e781374a24050b4800b84b8a6fe98b05a5449e59cc634624a6bc87aa16f3ff9",
+      "bytes": 14204
     },
     {
       "path": "skills/story-short-write/references/genre-styles/男频都市反杀.md",
-      "sha256": "35322108be0d6481fc0e6a7f8cf1ca23889b73cf7a974b61a9589271701d2865",
-      "bytes": 14148
+      "sha256": "a04d7eeccda6130eb3f87f87a4b234cee0c8e4369589f2670d0e886b3e600f69",
+      "bytes": 13823
+    },
+    {
+      "path": "skills/story-short-write/references/genre-styles/男频重生校园.md",
+      "sha256": "94c8394291c5cc9a3837224b65c703a090b3fa1f5dfbe38c86b59aadc0fb852c",
+      "bytes": 12004
+    },
+    {
+      "path": "skills/story-short-write/references/genre-styles/职场行业反杀.md",
+      "sha256": "0f45174c0d271f3b7eb513ae7b97b143c1b0c3f48e29ff4e2c8441c7c06ca826",
+      "bytes": 13188
     },
     {
       "path": "skills/story-short-write/references/genre-styles/脑洞设定流.md",
-      "sha256": "51763353ec52e4fe0f508e894500f438a7b343ff876cb5a7efaf49e35ef1cc0b",
-      "bytes": 14678
+      "sha256": "aff80f72f70b9152c76a6a09f8ed2b1c5f64d5474981b9d90bcaa817e53705fc",
+      "bytes": 13147
+    },
+    {
+      "path": "skills/story-short-write/references/genre-styles/规则民俗怪谈.md",
+      "sha256": "191592a54c462cf2250a16129a1a71009ef6b13a6088ad9d9f6cd6983c9196e3",
+      "bytes": 13111
     },
     {
       "path": "skills/story-short-write/references/genre-styles/追妻火葬场.md",
-      "sha256": "7fa2fd7f2f0313862c5146fe813dec45c8b62587a3de514ea452f1307c494632",
-      "bytes": 14432
+      "sha256": "6a25a453b6fb899c58496910ea9d137a8459195b0a8cd5893b46011546686118",
+      "bytes": 13639
     },
     {
       "path": "skills/story-short-write/references/genre-styles/通用短篇.md",
-      "sha256": "1d531148065784a5c3753a0be36b3e497d4c39a25aa9a2e29773ac37b8f2e791",
-      "bytes": 11112
+      "sha256": "20bcaf48141da1620c99dd9aae27a8b98a09bf286970de40ae5aac65b3847bd0",
+      "bytes": 10595
+    },
+    {
+      "path": "skills/story-short-write/references/genre-styles/都市玄学奇幻.md",
+      "sha256": "5b9208c94ede8db68c3044b035781c265897418ed0dd457feafbd423c3244f50",
+      "bytes": 13931
+    },
+    {
+      "path": "skills/story-short-write/references/short-delivery.md",
+      "sha256": "8e73cf6d6dec6edc2133eb28d774e1648d2b7e68bc0bcfdf461d9134040eb6df",
+      "bytes": 2174
+    },
+    {
+      "path": "skills/story-short-write/references/short-plan.md",
+      "sha256": "20627db0ef6726c18688bf7b4e6f4755a959fe1d6c673ea393d81871080fc473",
+      "bytes": 5894
+    },
+    {
+      "path": "skills/story-short-write/scripts/ai-patterns-long.js",
+      "sha256": "de101d227d7a6229793c06e09cf5553878d499341eb9172e9fd6a2d372cd6fea",
+      "bytes": 13985
+    },
+    {
+      "path": "skills/story-short-write/scripts/ai-patterns-short.js",
+      "sha256": "027effe905f356cd9e2fb8e358c8aa2954b2ea5259849e0c8ef7586d471ac32d",
+      "bytes": 4948
     },
     {
       "path": "skills/story-short-write/scripts/author_memory_commit.js",
@@ -1125,13 +1400,13 @@
     },
     {
       "path": "skills/story-short-write/scripts/check-ai-patterns.js",
-      "sha256": "ad82a95586f97c01d0772c6c138dc31c85dd15668ba3aef56fe3440a53e5bbca",
-      "bytes": 125472
+      "sha256": "a2cd049f4775de9f4a89a54cb4e4a9d4849d2c43885953774c326476ee851c5d",
+      "bytes": 117739
     },
     {
       "path": "skills/story-short-write/scripts/check-degeneration.js",
-      "sha256": "a0d193ddfb32bb5b2f27a60fe9e0304f3806530cb40d29117b637a39d915a4a4",
-      "bytes": 27198
+      "sha256": "e917b3e4016b4507a1a845902ec645908f00f8461debdb343cf9ff1f2eb0048c",
+      "bytes": 29108
     },
     {
       "path": "skills/story-short-write/scripts/check-delivery-contract.js",
@@ -1140,13 +1415,13 @@
     },
     {
       "path": "skills/story-short-write/scripts/check-outline-copy.js",
-      "sha256": "8184bdf8b38cbe49953b7131380263ae97e1b8dfcc069240cdd5c0965ae5164f",
-      "bytes": 19496
+      "sha256": "185727f55c68e82d895331b54fea98f5c2cbd848ecbef408c389962ebd012f53",
+      "bytes": 21678
     },
     {
       "path": "skills/story-short-write/scripts/check-phase2-contract.js",
-      "sha256": "4f179e4e6b17c02dfd95b94d5ddfe26d984a7a15f736d5f083fbed811dc3e638",
-      "bytes": 31326
+      "sha256": "48c00a3b5a9588ab994a3e4d9642dd9d32c6a806da7c08c7eb8444ea2de9ff48",
+      "bytes": 26594
     },
     {
       "path": "skills/story-short-write/scripts/normalize-punctuation.js",
@@ -1155,13 +1430,13 @@
     },
     {
       "path": "skills/story-short-write/scripts/recall_short_benchmark.js",
-      "sha256": "f7b722b99dc94efc9f38242641348b2516b929a98c8dae8eae0f98db4b50267a",
-      "bytes": 70612
+      "sha256": "32ffc8fad97ab931f526a991b593a00c5e1a6bdacb3795a94a39089c0f4581e8",
+      "bytes": 68737
     },
     {
       "path": "skills/story-short-write/scripts/slice-genre-pack.js",
-      "sha256": "636837f0a8e3b68a261d083a332cb272950608cb9194dbf0f9ec4412053ddee3",
-      "bytes": 10837
+      "sha256": "db34868517102c90b13a1db3c009de5d817056d80b9175b7c0d474c39cc65c13",
+      "bytes": 12351
     },
     {
       "path": "skills/story-short-write/scripts/style-whitelist.js",
@@ -1170,12 +1445,12 @@
     },
     {
       "path": "skills/story/SKILL.md",
-      "sha256": "899943bda4b1630d8f57a5ac95b4c78502383ac0431ae34c9f580648b56d19a2",
-      "bytes": 9693
+      "sha256": "a8d8c335d24944e44c7284dc6f9cda8a12297c0038d927c00d988f0cb0b60b21",
+      "bytes": 10039
     },
     {
       "path": "skills/story/VERSION",
-      "sha256": "fc4170b0fc945e55b2febedfdbd0b0b41b3165181b0feda001d86a01bf748f76",
+      "sha256": "065582655aacd6fc83ff742a5715c04bb4a57395bf3ee4559798fa42c2ce4589",
       "bytes": 7
     }
   ]
