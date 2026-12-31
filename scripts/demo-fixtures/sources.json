@@ -3,7 +3,7 @@
   "fixtures": [
     {
       "kind": "story",
-      "repository": "https://github.com/zenstory-ai/oh-story-claudecode",
+      "repository": "https://github.com/zenstory-ai/oh-story",
       "commit": "abe96630d115afbd528f2329e2d8d604d5d5673c",
       "sourcePath": "demo/长篇/让你管账号，你高燃混剪炸全网",
       "localPath": "story/让你管账号，你高燃混剪炸全网"
@@ -11,7 +11,7 @@
     {
       "kind": "drama",
       "repository": "https://github.com/zenstory-ai/drama-skills",
-      "commit": "028d8698c5ce18d66dba4d6e975fa82fb294869e",
+      "commit": "fd7aaa78515c11b13c53f8fffd3ad07f5dd19a25",
       "sourcePath": "examples/creator-first/EP001",
       "localPath": "drama/让你管账号/剧集/EP001",
       "files": [
@@ -27,8 +27,8 @@
         },
         {
           "path": "分镜.md",
-          "sha256": "75dbf491c3fbf0da2563117c69e341ab6d16b325e5ad8e49ccab104af0c2d9c3",
-          "bytes": 38540
+          "sha256": "05a4b4bcdaa948e6ed9856b1c12c4b76f0e5454e7a0546851176292dab4c8938",
+          "bytes": 39338
         },
         {
           "path": "图片提示词.md",
@@ -37,8 +37,8 @@
         },
         {
           "path": "视频提示词.md",
-          "sha256": "aba82c8bbeb5060c553549e04a8426208e01317a6e9d75793a771f4a25e1cce8",
-          "bytes": 38851
+          "sha256": "22de4a3cfb621994154a254acaa3676eebd6fa9d626f6248a933caf2bda7393e",
+          "bytes": 39180
         }
       ]
     }

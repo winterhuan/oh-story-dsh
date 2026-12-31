@@ -1,13 +1,13 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { readFile, realpath as nodeRealpath, stat as nodeStat } from "node:fs/promises";
+import { realpath as nodeRealpath, stat as nodeStat } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { dirname, extname, isAbsolute, relative, resolve } from "node:path";
+import { extname, isAbsolute, relative } from "node:path";
 import { Readable } from "node:stream";
-import { fileURLToPath } from "node:url";
 import type { Context } from "@deepseek-ai/cordis";
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import { FsError, type FileSystem, type FsInfo, type FsTarget, type FsVersion } from "@deepseek-ai/dsh-fs";
+import type { ConnectionFetchRoute } from "@deepseek-ai/dsh-client-connection";
 import type {} from "@deepseek-ai/dsh-host-webserver";
 import type { SandboxPolicyService } from "@deepseek-ai/dsh-sandbox-policy";
 import { SessionId } from "@deepseek-ai/dsh-session";
@@ -28,13 +28,19 @@ import {
   STORY_DIRECTORIES,
   VIDEO_DIRECTORY
 } from "./creative-paths.js";
-import { dramaAdapterStatuses, ensureDramaAdapterConfig, type DramaAdapterStatus } from "./drama-adapters.js";
-import { commandOutput, DRAMA_PYTHON, hostPython, VIDEO_PYTHON, type PythonProbe } from "./host-python.js";
+import { DRAMA_ADAPTER_CREDENTIALS, dramaAdapterConfigPath, dramaAdapterStatuses, ensureDramaAdapterConfig, type DramaAdapterStatus } from "./drama-adapters.js";
+import { isChildSessionHeader } from "./session-origin.js";
+import { DRAMA_PYTHON, hostCommandProbe, hostPython, mediaPython, VIDEO_PYTHON, type CommandProbe, type PythonProbe } from "./host-python.js";
+import {
+  MEDIA_SETTING_NAMES, MediaSettingError, projectAdapterConfig, readMediaSettings, removeMediaSetting, saveMediaSetting,
+  VIDEO_RECAP_SETTINGS, type MediaSettingState
+} from "./media-credentials.js";
 import { defaultDramaSkillRoot } from "./skill-provider.js";
+import type { SkillShadowReport } from "./skill-shadowing.js";
 import { skipVideoDirectory, summarizeVideoProject, videoProjectRoot, visibleVideoPath, type VideoProjectSummary } from "./video-project.js";
 import {
   isBoundPreviewAssetRequest,
-  isTrustedPreviewAssetRequest,
+  isLoopbackAliasRequest,
   normalizePreviewAuthority
 } from "./workspace-request-trust.js";
 
@@ -50,49 +56,23 @@ const PREVIEW_FILE_LIMIT = 32 * 1024 * 1024;
 const PREVIEW_TOKEN_TTL_SECONDS = 24 * 3_600;
 const PREVIEW_TOKEN_BUCKET_SECONDS = 12 * 3_600;
 
-/** Canonical DSH `connection.fetch.register` path for the combined workbench CSS asset. */
-export const WORKBENCH_CSS_API_PATH = "/api/oh-story/workbench.css";
-
-export interface WorkbenchStylesheetAsset {
-  readonly css: string;
-  readonly bytes: Buffer;
-  readonly version: string;
-  readonly etag: string;
+interface MediaPreflight {
+  readonly writable: boolean;
+  readonly readOnly?: readonly string[];
+  readonly settings: Readonly<Record<string, MediaSettingState>>;
 }
-
-let cachedWorkbenchStylesheet: WorkbenchStylesheetAsset | undefined;
-let workbenchStylesheetInFlight: Promise<WorkbenchStylesheetAsset> | undefined;
-
-let videoPreflightCache: { readonly expires: number; readonly value: VideoPreflightStatus } | undefined;
-let videoPreflightInFlight: Promise<VideoPreflightStatus> | undefined;
-let dramaPreflightCache: { readonly expires: number; readonly value: DramaPreflightSummary } | undefined;
-let dramaPreflightInFlight: Promise<DramaPreflightSummary> | undefined;
 
 export interface WorkspaceRouteOptions {
   readonly maxBytes: number;
-  readonly trustedHosts?: readonly string[];
   readonly welcomeGuide?: () => boolean;
   /** Optional override for signed game-preview tokens (defaults to a per-mount random 32-byte key). */
   readonly previewTokenSecret?: Uint8Array;
-}
-
-/** Structural contract for DSH `@deepseek-ai/dsh-client-connection` exact Fetch routes. */
-interface ConnectionFetchRouteSpec {
-  readonly path: string;
-  readonly methods: readonly ("GET" | "HEAD" | "POST")[];
-  readonly requestBody: "buffered" | "streaming";
-  readonly fetch: (request: Request) => Promise<Response>;
-}
-
-/** Structural contract for DSH's `@deepseek-ai/dsh-client-connection` service. */
-interface ConnectionFetchService {
-  readonly fetch?: {
-    register(route: ConnectionFetchRouteSpec): () => Promise<void> | void;
-  } | undefined;
+  /** Plugin-published Skills a nearer DSH skill layer shadows for the Session's Agent (`skill-shadowing.ts`). */
+  readonly skillShadows?: (agent: Agent, cwd: string, signal?: AbortSignal) => Promise<SkillShadowReport>;
 }
 
 /** Host-process capability probe for Video Recap 0.8.0 (local-first; zero MiMo dependencies). */
-export interface VideoPreflightStatus {
+export interface VideoPreflightStatus extends MediaPreflight {
   readonly python: PythonProbe;
   readonly ffmpeg: { readonly ok: boolean; readonly subtitles: boolean };
   readonly ffprobe: { readonly ok: boolean };
@@ -112,6 +92,8 @@ export interface VideoPreflightStatus {
     readonly localWhisper: { readonly ok: boolean; readonly cli?: "whisper" | "faster-whisper" | "mlx_whisper" | "whisper-cli" | undefined };
     readonly remote: boolean;
   };
+  /** Credentials set on the Host that DSH scrubs from the Agent's shell; only `oh_story_media_run` forwards them. */
+  readonly hostOnlyKeys: readonly string[];
 }
 
 /**
@@ -119,7 +101,7 @@ export interface VideoPreflightStatus {
  * have their environment set, and where the adapter config the Agent passes to
  * `production_tool.py run` lives. Values never leave the process.
  */
-export interface DramaPreflightSummary {
+export interface DramaPreflightSummary extends MediaPreflight {
   readonly python: PythonProbe;
   readonly adapterConfig: { readonly path: string; readonly generated: boolean; readonly ok: boolean };
   readonly adapters: readonly DramaAdapterStatus[];
@@ -155,8 +137,12 @@ export interface WorkspacePayload {
 export interface PreviewTokenPayload {
   readonly sessionId: string;
   readonly root: string;
-  /** Normalized minting Host authority (`host[:port]`) bound into the HMAC payload. */
-  readonly host?: string | undefined;
+  /**
+   * Normalized `Host` (`host[:port]`) of the authenticated workbench request that minted the token.
+   * DSH's own Connection admitted that request, so a preview request addressed to this authority
+   * (or its loopback alias) inherits DSH's Host decision instead of re-deciding it.
+   */
+  readonly host: string;
   /** Expiry unix timestamp in seconds. */
   readonly exp: number;
 }
@@ -185,19 +171,28 @@ interface ReadFileResult {
   readonly version: FsVersion;
 }
 
-class WorkspaceHttpError extends Error {
-  constructor(readonly status: number, message: string) { super(message); }
+/**
+ * A refusal the workbench can act on. Every JSON error body is `{ code: "oh-story/<reason>", message }`:
+ * `code` is stable for programs, `message` is Chinese text the workbench may show as is.
+ */
+export class WorkspaceHttpError extends Error {
+  readonly code: string;
+  constructor(readonly status: number, reason: string, message: string) {
+    super(message);
+    this.code = `oh-story/${reason}`;
+  }
 }
 
-function configured(env: NodeJS.ProcessEnv, ...names: readonly string[]): boolean {
-  return names.some((name) => (env[name] ?? "").trim() !== "");
+/** The JSON body of every error response of the plugin's routes. */
+export interface WorkspaceErrorBody {
+  readonly code: string;
+  readonly message: string;
 }
 
-function resetPreflightCaches(): void {
-  videoPreflightCache = undefined;
-  videoPreflightInFlight = undefined;
-  dramaPreflightCache = undefined;
-  dramaPreflightInFlight = undefined;
+function errorBody(error: WorkspaceHttpError | undefined): WorkspaceErrorBody {
+  return error === undefined
+    ? { code: "oh-story/internal", message: "Oh Story 工作区操作失败。" }
+    : { code: error.code, message: error.message };
 }
 
 export function createPreviewTokenSecret(): Buffer {
@@ -205,58 +200,9 @@ export function createPreviewTokenSecret(): Buffer {
 }
 
 /** Reset the cached workbench stylesheet (for recovery and unit tests). */
-export function resetWorkbenchStylesheetCache(): void {
-  cachedWorkbenchStylesheet = undefined;
-  workbenchStylesheetInFlight = undefined;
-}
-
 /**
- * Load and cache the combined workbench stylesheet (`lib/workbench.css` in built packages,
- * falling back to concatenating `src/client/*.css` during direct source/test runs).
- * Empty reads are never cached so transient startup/rebuild failures recover automatically.
- */
-export async function loadWorkbenchStylesheet(
-  readText: (file: string) => Promise<string> = (file) => readFile(file, "utf8")
-): Promise<WorkbenchStylesheetAsset> {
-  if (cachedWorkbenchStylesheet !== undefined) return cachedWorkbenchStylesheet;
-  workbenchStylesheetInFlight ??= (async () => {
-    try {
-      const here = dirname(fileURLToPath(import.meta.url));
-      const candidates = [
-        resolve(here, "workbench.css"),
-        resolve(here, "../lib/workbench.css")
-      ];
-      let css: string | undefined;
-      for (const candidate of candidates) {
-        css = await readText(candidate).catch(() => undefined);
-        if (css !== undefined && css.trim() !== "") break;
-      }
-      if (css === undefined || css.trim() === "") {
-        const sourceFiles = [
-          resolve(here, "client/plugin.css"),
-          resolve(here, "client/game-canvas.css"),
-          resolve(here, "client/video-studio.css"),
-          resolve(here, "client/tool-card.css")
-        ];
-        const parts = await Promise.all(sourceFiles.map((file) => readText(file).catch(() => "")));
-        css = parts.filter((part) => part.trim() !== "").join("\n");
-      }
-      const bytes = Buffer.from(css, "utf8");
-      const version = createHash("sha256").update(bytes).digest("hex").slice(0, 16);
-      const asset: WorkbenchStylesheetAsset = { css, bytes, version, etag: `"sha256-${version}"` };
-      if (css.trim() !== "") {
-        cachedWorkbenchStylesheet = asset;
-      }
-      return asset;
-    } finally {
-      workbenchStylesheetInFlight = undefined;
-    }
-  })();
-  return workbenchStylesheetInFlight;
-}
-
-/**
- * Mint an HMAC-SHA256 signed capability token bound to `{ sessionId, root, host?, exp }`.
+ * Mint an HMAC-SHA256 signed capability token bound to `{ sessionId, root, host, exp }`. A token is
+ * always bound to the minting Host; without a usable Host there is no preview URL.
  * By default `exp` is quantized to 12-hour buckets (yielding 12–24 hour validity) so periodic
  * workspace polls keep a stable `previewUrl` and active game iframes never rotate or 401 mid-play.
  */
@@ -265,23 +211,18 @@ export function mintPreviewToken(
   input: {
     readonly sessionId: string;
     readonly root: string;
-    readonly host?: string | undefined;
+    readonly host: string;
     readonly exp?: number | undefined;
   },
   nowMs = Date.now()
 ): string {
-  if (input.sessionId === "" || !gameRoot(input.root)) {
-    throw new WorkspaceHttpError(400, "游戏预览标识无效。");
+  const boundHost = normalizePreviewAuthority(input.host);
+  if (input.sessionId === "" || !gameRoot(input.root) || boundHost === undefined) {
+    throw new WorkspaceHttpError(400, "preview-target-invalid", "游戏预览标识无效。");
   }
   const nowSec = Math.floor(nowMs / 1_000);
   const exp = input.exp ?? (Math.floor(nowSec / PREVIEW_TOKEN_BUCKET_SECONDS) + 2) * PREVIEW_TOKEN_BUCKET_SECONDS;
-  const boundHost = normalizePreviewAuthority(input.host);
-  const claims: Record<string, unknown> = {
-    s: input.sessionId,
-    r: input.root,
-    ...(boundHost === undefined ? {} : { h: boundHost }),
-    exp
-  };
+  const claims: Record<string, unknown> = { s: input.sessionId, r: input.root, h: boundHost, exp };
   const payload = Buffer.from(JSON.stringify(claims), "utf8").toString("base64url");
   const signature = createHmac("sha256", secret).update(payload).digest().toString("base64url");
   return `${payload}.${signature}`;
@@ -290,28 +231,28 @@ export function mintPreviewToken(
 /** Verify a signed preview capability token with constant-time HMAC comparison and expiry check. */
 export function verifyPreviewToken(tokenValue: string, secret: Uint8Array, nowMs = Date.now()): PreviewTokenPayload {
   const parts = tokenValue.split(".");
-  if (parts.length !== 2) throw new WorkspaceHttpError(403, "游戏预览令牌无效。");
+  if (parts.length !== 2) throw new WorkspaceHttpError(403, "preview-token-invalid", "游戏预览令牌无效。");
   const [payloadB64, sigB64] = parts;
   if (
     payloadB64 === undefined || sigB64 === undefined
     || !/^[A-Za-z0-9_-]+$/u.test(payloadB64)
     || !/^[A-Za-z0-9_-]+$/u.test(sigB64)
   ) {
-    throw new WorkspaceHttpError(403, "游戏预览令牌无效。");
+    throw new WorkspaceHttpError(403, "preview-token-invalid", "游戏预览令牌无效。");
   }
   const expected = createHmac("sha256", secret).update(payloadB64).digest();
   const actual = Buffer.from(sigB64, "base64url");
   if (actual.byteLength !== expected.byteLength || !timingSafeEqual(actual, expected)) {
-    throw new WorkspaceHttpError(403, "游戏预览令牌签名无效。");
+    throw new WorkspaceHttpError(403, "preview-token-invalid", "游戏预览令牌签名无效。");
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8")) as unknown;
   } catch {
-    throw new WorkspaceHttpError(403, "游戏预览令牌格式无效。");
+    throw new WorkspaceHttpError(403, "preview-token-invalid", "游戏预览令牌格式无效。");
   }
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    throw new WorkspaceHttpError(403, "游戏预览令牌格式无效。");
+    throw new WorkspaceHttpError(403, "preview-token-invalid", "游戏预览令牌格式无效。");
   }
   const record = parsed as Record<string, unknown>;
   const sessionId = record.s;
@@ -321,62 +262,56 @@ export function verifyPreviewToken(tokenValue: string, secret: Uint8Array, nowMs
   if (
     typeof sessionId !== "string" || sessionId === ""
     || typeof root !== "string" || !gameRoot(root)
-    || (host !== undefined && (typeof host !== "string" || normalizePreviewAuthority(host) === undefined))
+    // A token without a bound Host (minted before 0.1.33) is refused: it would need a trust
+    // decision of the plugin's own instead of DSH's.
+    || typeof host !== "string" || normalizePreviewAuthority(host) === undefined
     || typeof exp !== "number" || !Number.isSafeInteger(exp)
   ) {
-    throw new WorkspaceHttpError(403, "游戏预览令牌内容无效。");
+    throw new WorkspaceHttpError(403, "preview-token-invalid", "游戏预览令牌内容无效。");
   }
   if (exp * 1_000 <= nowMs) {
-    throw new WorkspaceHttpError(401, "游戏预览令牌已过期，请刷新工作区。");
+    throw new WorkspaceHttpError(401, "preview-token-expired", "游戏预览令牌已过期，请刷新工作区。");
   }
   if (exp - Math.floor(nowMs / 1_000) > PREVIEW_TOKEN_TTL_SECONDS * 2) {
-    throw new WorkspaceHttpError(403, "游戏预览令牌有效期异常。");
+    throw new WorkspaceHttpError(403, "preview-token-invalid", "游戏预览令牌有效期异常。");
   }
-  return { sessionId, root, ...(host === undefined ? {} : { host }), exp };
+  return { sessionId, root, host, exp };
 }
 
-async function dramaPreflight(): Promise<DramaPreflightSummary> {
-  if (dramaPreflightCache !== undefined && dramaPreflightCache.expires > Date.now()) return dramaPreflightCache.value;
-  // One probe per cache miss: concurrent requests share the write instead of
-  // racing it, and the write itself is atomic (temp file + rename).
-  dramaPreflightInFlight ??= (async () => {
-    try {
-      const python = await hostPython(DRAMA_PYTHON);
-      const adapterConfig = await ensureDramaAdapterConfig(defaultDramaSkillRoot(), { python: python.command });
-      const value: DramaPreflightSummary = { python: python.probe, adapterConfig, adapters: dramaAdapterStatuses() };
-      dramaPreflightCache = { expires: Date.now() + 30_000, value };
-      return value;
-    } finally { dramaPreflightInFlight = undefined; }
-  })();
-  return dramaPreflightInFlight;
+// Each mount owns its cache. Dropping a pending promise also prevents an older probe from
+// repopulating the cache after a credential change.
+function cachedPreflight<T>(probe: () => Promise<T>) {
+  let entry: { expires: number; result: Promise<T> } | undefined;
+  return {
+    read() {
+      if (entry !== undefined && entry.expires > Date.now()) return entry.result;
+      const result = probe();
+      entry = { expires: Date.now() + 30_000, result };
+      void result.catch(() => { if (entry?.result === result) entry = undefined; });
+      return result;
+    },
+    reset() { entry = undefined; }
+  };
+}
+
+async function dramaPreflight(context: Context): Promise<DramaPreflightSummary> {
+  const python = await mediaPython(DRAMA_PYTHON, hostCommandProbe(context.get("subprocess")));
+  const adapterConfig = await projectAdapterConfig(context, process.env)
+    ? { path: "OH_STORY_DRAMA_ADAPTER_CONFIG", generated: false, ok: false }
+    : python.command === undefined ? { ...dramaAdapterConfigPath(defaultDramaSkillRoot()), ok: false }
+      : await ensureDramaAdapterConfig(defaultDramaSkillRoot(), { python: python.command });
+  const { writable, states, readOnly } = await readMediaSettings(context, DRAMA_ADAPTER_CREDENTIALS);
+  return { python: python.probe, adapterConfig, adapters: dramaAdapterStatuses(states), writable, ...(readOnly ? { readOnly } : {}), settings: states };
 }
 
 async function commandExistsOnPath(
   name: string,
-  probeCommand: (command: string, args: readonly string[]) => Promise<string | undefined>,
+  probeCommand: CommandProbe,
   platform: NodeJS.Platform
 ): Promise<boolean> {
   const locator = platform === "win32" ? "where" : "which";
   const output = await probeCommand(locator, [name]);
   return output !== undefined && output.trim() !== "";
-}
-
-/** Mirror vendored `tts.py:213-214`: IndexTTS endpoint must be an `http(s)` URL with a hostname and no `@` in netloc. */
-function isValidIndexTtsEndpoint(raw: string | undefined): boolean {
-  const value = (raw ?? "").trim();
-  if (value === "") return false;
-  const schemeEnd = value.indexOf("://");
-  if (schemeEnd < 0) return false;
-  const rest = value.slice(schemeEnd + 3);
-  const authorityEnd = rest.search(/[/?#]/u);
-  const netloc = authorityEnd < 0 ? rest : rest.slice(0, authorityEnd);
-  if (netloc.includes("@")) return false;
-  try {
-    const parsed = new URL(value);
-    return (parsed.protocol === "http:" || parsed.protocol === "https:") && parsed.hostname !== "";
-  } catch {
-    return false;
-  }
 }
 
 async function isRegularFile(path: string): Promise<boolean> {
@@ -389,14 +324,15 @@ async function isRegularFile(path: string): Promise<boolean> {
  * offline/cloud TTS and local Whisper / remote ASR backends.
  */
 export async function probeVideoPreflight(options: {
+  readonly context?: Context;
   readonly env?: NodeJS.ProcessEnv;
   readonly platform?: NodeJS.Platform;
-  readonly probeCommand?: (command: string, args: readonly string[]) => Promise<string | undefined>;
+  readonly probeCommand?: CommandProbe;
   readonly isFile?: (path: string) => Promise<boolean>;
 } = {}): Promise<VideoPreflightStatus> {
   const env = options.env ?? process.env;
   const platform = options.platform ?? process.platform;
-  const probeCommand = options.probeCommand ?? commandOutput;
+  const probeCommand = options.probeCommand ?? hostCommandProbe(undefined);
   const checkFile = options.isFile ?? isRegularFile;
   const has = (name: string): Promise<boolean> => commandExistsOnPath(name, probeCommand, platform);
   const whisperModelPath = (env.WHISPER_MODEL_PATH ?? "").trim();
@@ -415,7 +351,7 @@ export async function probeVideoPreflight(options: {
     hasWhisperCli,
     whisperModelExists
   ] = await Promise.all([
-    hostPython(VIDEO_PYTHON, probeCommand, platform),
+    options.context ? mediaPython(VIDEO_PYTHON, probeCommand) : hostPython(VIDEO_PYTHON, probeCommand, platform),
     probeCommand("ffmpeg", ["-version"]),
     probeCommand("ffmpeg", ["-hide_banner", "-filters"]),
     probeCommand("ffprobe", ["-version"]),
@@ -439,8 +375,10 @@ export async function probeVideoPreflight(options: {
       : hasMlxWhisper ? "mlx_whisper"
         : whisperCliReady ? "whisper-cli"
           : undefined;
-  const openaiApiKey = configured(env, "OPENAI_API_KEY");
-  const openaiAuto = openaiApiKey && configured(env, "TTS_API_URL");
+  const { writable, states, readOnly } = await readMediaSettings(options.context, VIDEO_RECAP_SETTINGS, env);
+  const configured = (name: string) => states[name]?.configured === true;
+  const openaiApiKey = configured("OPENAI_API_KEY");
+  const openaiAuto = openaiApiKey && configured("TTS_API_URL");
 
   return {
     python: pythonResult.probe,
@@ -448,29 +386,50 @@ export async function probeVideoPreflight(options: {
     ffprobe: { ok: ffprobeOutput !== undefined },
     tts: {
       local: { ok: localTtsEngine !== undefined, engine: localTtsEngine },
-      fish: configured(env, "FISH_API_KEY", "FISH_AUDIO_API_KEY"),
+      fish: (configured("FISH_API_KEY") || configured("FISH_AUDIO_API_KEY")) && (states.FISH_TTS_URL?.source === undefined || configured("FISH_TTS_URL")),
       openai: openaiAuto,
       openaiApiKey,
-      indexTts: isValidIndexTtsEndpoint(env.INDEX_TTS_ENDPOINT),
-      indexTtsVoice: configured(env, "INDEX_TTS_VOICE")
+      indexTts: configured("INDEX_TTS_ENDPOINT"),
+      indexTtsVoice: configured("INDEX_TTS_VOICE")
     },
     asr: {
       localWhisper: { ok: localWhisperCli !== undefined, cli: localWhisperCli },
-      remote: configured(env, "ASR_API_URL") && configured(env, "ASR_API_KEY")
-    }
+      remote: configured("ASR_API_URL") && configured("ASR_API_KEY")
+    },
+    writable,
+    ...(readOnly ? { readOnly } : {}),
+    settings: states,
+    hostOnlyKeys: VIDEO_RECAP_SETTINGS.filter((name) => configured(name) && states[name]?.secret)
   };
 }
 
-async function videoPreflight(): Promise<VideoPreflightStatus> {
-  if (videoPreflightCache !== undefined && videoPreflightCache.expires > Date.now()) return videoPreflightCache.value;
-  videoPreflightInFlight ??= (async () => {
-    try {
-      const value = await probeVideoPreflight();
-      videoPreflightCache = { expires: Date.now() + 30_000, value };
-      return value;
-    } finally { videoPreflightInFlight = undefined; }
-  })();
-  return videoPreflightInFlight;
+function createMediaPreflights(context: Context) {
+  const drama = cachedPreflight(() => dramaPreflight(context));
+  const video = cachedPreflight(() => probeVideoPreflight({ context, probeCommand: hostCommandProbe(context.get("subprocess")) }));
+  const reset = () => { drama.reset(); video.reset(); };
+  context.on("credentials/reference-updated", (ref) => { if (MEDIA_SETTING_NAMES.includes(ref)) reset(); });
+  return { drama, video, reset };
+}
+
+async function updateMediaSetting(context: Context, request: Request, reset: () => void): Promise<Response> {
+  if (request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json") {
+    throw new WorkspaceHttpError(415, "bad-request", "请使用 JSON 提交媒体配置。");
+  }
+  const { action, name, value } = await fetchJsonBody(request, 4096 * 6 + 1024);
+  if (typeof name !== "string" || (action !== "save" && action !== "remove")) {
+    throw new WorkspaceHttpError(400, "bad-request", "请指定媒体配置项和保存或移除操作。");
+  }
+  try {
+    if (action === "save") await saveMediaSetting(context, name, value);
+    else await removeMediaSetting(context, name);
+    reset();
+    const { writable, states } = await readMediaSettings(context, [name]);
+    return jsonResponse(200, { writable, settings: states });
+  } catch (error) {
+    // Provider errors may contain values. Never pass them to the generic route logger.
+    if (error instanceof MediaSettingError) throw error;
+    throw new WorkspaceHttpError(500, "media-setting-failed", "无法更新 DSH 媒体配置，请检查凭据存储。");
+  }
 }
 
 function send(response: ServerResponse, status: number, value: unknown): void {
@@ -630,7 +589,7 @@ async function workspaceMediaResponse(
     }
     if (range !== undefined && typeof realm.fs.readByteRange === "function") {
       const length = range.end - range.start + 1;
-      if (length > maxBytes) throw new WorkspaceHttpError(413, "远程媒体分段超过工作台预览大小限制。");
+      if (length > maxBytes) throw new WorkspaceHttpError(413, "too-large", "远程媒体分段超过工作台预览大小限制。");
       const rawChunk = await realm.fs.readByteRange(target, { offset: range.start, length }, signal);
       const chunk = rawChunk.byteLength > length ? rawChunk.subarray(0, length) : rawChunk;
       if (chunk.byteLength === 0) {
@@ -646,7 +605,7 @@ async function workspaceMediaResponse(
         headers: stringifyHeaders(mediaHeaders(mimeType, totalSize, actualRange, extraHeaders))
       });
     }
-    if (expectedSize > maxBytes) throw new WorkspaceHttpError(413, "远程媒体超过工作台回退预览大小限制。");
+    if (expectedSize > maxBytes) throw new WorkspaceHttpError(413, "too-large", "远程媒体超过工作台回退预览大小限制。");
   }
   return mediaBytesResponse(method, rangeHeader, await realm.fs.readBytes(target, signal, maxBytes), mimeType, extraHeaders);
 }
@@ -654,7 +613,7 @@ async function workspaceMediaResponse(
 async function fetchJsonBody(request: Request, maxBytes: number): Promise<Record<string, unknown>> {
   const declared = request.headers.get("content-length");
   if (declared !== null && Number(declared) > maxBytes) {
-    throw new WorkspaceHttpError(413, "请求内容过大。");
+    throw new WorkspaceHttpError(413, "request-too-large", "请求内容过大。");
   }
   const chunks: Buffer[] = [];
   let size = 0;
@@ -666,7 +625,7 @@ async function fetchJsonBody(request: Request, maxBytes: number): Promise<Record
         size += value.byteLength;
         if (size > maxBytes) {
           await reader.cancel().catch(() => undefined);
-          throw new WorkspaceHttpError(413, "请求内容过大。");
+          throw new WorkspaceHttpError(413, "request-too-large", "请求内容过大。");
         }
         chunks.push(value);
       }
@@ -679,7 +638,7 @@ async function fetchJsonBody(request: Request, maxBytes: number): Promise<Record
     if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Error();
     return value as Record<string, unknown>;
   } catch {
-    throw new WorkspaceHttpError(400, "请求必须是 JSON 对象。");
+    throw new WorkspaceHttpError(400, "bad-request", "请求必须是 JSON 对象。");
   }
 }
 
@@ -736,10 +695,10 @@ async function writeFetchResponseToNode(
 
 export function assertCreativePath(path: string, kind: "text" | "media"): void {
   if (kind === "text" ? !editableCreativePath(path) : !MEDIA_TYPES.has(pathExtension(path))) {
-    throw new WorkspaceHttpError(415, kind === "text" ? "工作台不支持编辑该文件类型。" : "目标不是受支持的短剧媒体文件。");
+    throw new WorkspaceHttpError(415, "unsupported-file", kind === "text" ? "工作台不支持编辑该文件类型。" : "目标不是受支持的短剧媒体文件。");
   }
   if (!safeRelativePath(path) || !isCreativeRootPath(path)) {
-    throw new WorkspaceHttpError(403, "文件路径不在创作工作台中。");
+    throw new WorkspaceHttpError(403, "path-outside-workbench", "文件路径不在创作工作台中。");
   }
 }
 
@@ -747,31 +706,74 @@ export function mediaMimeTypeForPath(path: string): string | undefined {
   return MEDIA_TYPES.get(pathExtension(path));
 }
 
-async function workspaceRealmForSession(context: Context, rawId: string, signal?: AbortSignal): Promise<WorkspaceRealm> {
-  if (rawId === "") throw new WorkspaceHttpError(400, "缺少 DSH sessionId。");
-  const lookup = context.typert.lookups.get("agent");
-  if (lookup === undefined) throw new WorkspaceHttpError(503, "DSH Agent lookup 当前不可用。");
-  let agent: Agent | undefined;
-  try {
-    agent = await lookup.resolve(SessionId(rawId)) as Agent | undefined;
-  } catch {
-    throw new WorkspaceHttpError(404, "DSH 会话不可用。");
+/**
+ * The HTTP status for a failed `agent` lookup. DSH Web's session controller rejects with a
+ * `RemoteError` whose `code` names the cause (`packages/api/session-controller/src/agent.ts`, the
+ * same codes on 0.2.2-rc.5, 0.2.3-alpha.4 and 0.3.0-rc.1); the class is recognised by its
+ * `isDSHRemoteError` brand, so the plugin needs no value import of DSH's protocol package.
+ */
+export function lookupFailure(error: unknown): WorkspaceHttpError {
+  const code = typeof error === "object" && error !== null && (error as { isDSHRemoteError?: unknown }).isDSHRemoteError === true
+    ? (error as { code?: unknown }).code
+    : undefined;
+  switch (code) {
+    case "session/not-found": return new WorkspaceHttpError(404, "session-not-found", "DSH 会话不存在。");
+    case "session/agent-busy": return new WorkspaceHttpError(409, "session-busy", "该会话由子 Agent 占用，不开放创作编辑器。");
+    case "session/writer-held": return new WorkspaceHttpError(409, "session-writer-held", "该会话正由另一个 DSH 进程写入。");
+    default: return new WorkspaceHttpError(503, "session-unavailable", "DSH 会话暂时无法打开。");
   }
-  if (agent === undefined) throw new WorkspaceHttpError(404, "DSH 会话不可用。");
-  if (agent.session.header.parentSession !== undefined || agent.session.header.origin === "subagent") {
-    throw new WorkspaceHttpError(403, "子 Agent 会话不开放创作编辑器。");
+}
+
+async function realmForAgent(rawId: string, agent: Agent, signal?: AbortSignal): Promise<WorkspaceRealm> {
+  // Subagent and side children never get the editor, with or without a recorded parent. A rewind
+  // child left by DSH 0.3.0-alpha.1 names its source as parentSession but is an ordinary Session.
+  if (isChildSessionHeader(agent.session.header)) {
+    throw new WorkspaceHttpError(403, "child-session", "子 Agent 会话不开放创作编辑器。");
   }
   const cwd = agent.session.header.cwd;
-  if (cwd === undefined) throw new WorkspaceHttpError(409, "当前 DSH 会话没有工作目录。");
+  if (cwd === undefined) throw new WorkspaceHttpError(409, "no-working-directory", "当前 DSH 会话没有工作目录。");
   const fs = agent.ctx.get("fs");
   const sandboxPolicy = agent.ctx.get("sandboxPolicy");
-  if (fs === undefined || sandboxPolicy === undefined) throw new WorkspaceHttpError(503, "DSH 文件系统当前不可用。");
+  if (fs === undefined || sandboxPolicy === undefined) throw new WorkspaceHttpError(503, "filesystem-unavailable", "DSH 文件系统当前不可用。");
   return { sessionId: rawId, agent, fs, sandboxPolicy, cwd, root: await fs.resolve(cwd, signal === undefined ? undefined : { signal }) };
+}
+
+/**
+ * The realm for an authenticated workbench request. DSH Web configures the `agent` lookup to resume
+ * a cold Session, which is what opening a Session in the workbench means.
+ */
+async function workspaceRealmForSession(context: Context, rawId: string, signal?: AbortSignal): Promise<WorkspaceRealm> {
+  if (rawId === "") throw new WorkspaceHttpError(400, "bad-request", "缺少 DSH sessionId。");
+  const lookup = context.typert.lookups.get("agent");
+  if (lookup === undefined) throw new WorkspaceHttpError(503, "session-lookup-unavailable", "DSH Agent lookup 当前不可用。");
+  let agent: Agent | undefined;
+  try {
+    // `typert.lookups.get(key)` is untyped on every supported line; the `agent` key resolves an Agent.
+    agent = await lookup.resolve(SessionId(rawId)) as Agent | undefined;
+  } catch (error) {
+    throw lookupFailure(error);
+  }
+  if (agent === undefined) throw new WorkspaceHttpError(404, "session-not-found", "DSH 会话不存在。");
+  return realmForAgent(rawId, agent, signal);
+}
+
+/**
+ * The realm for an anonymous game-preview request, which carries only a capability token. It never
+ * starts an Agent: DSH Web's `agent` lookup resumes a cold Session, so a preview URL alone could
+ * otherwise wake one with no Peer and no access decision. Only an Agent already live in
+ * `ctx.agents` (the registry the lookup itself consults first, on 0.2.2-rc.5, 0.2.3-alpha.4 and
+ * 0.3.0-rc.1) serves; a Session that is not live answers 409 until the workbench opens it again.
+ */
+async function liveWorkspaceRealm(context: Context, rawId: string, signal?: AbortSignal): Promise<WorkspaceRealm> {
+  if (rawId === "") throw new WorkspaceHttpError(400, "bad-request", "缺少 DSH sessionId。");
+  const agent = context.get("agents")?.get(SessionId(rawId));
+  if (agent === undefined) throw new WorkspaceHttpError(409, "session-not-live", "该会话当前未打开，请在 DSH 中打开它后再试玩。");
+  return realmForAgent(rawId, agent, signal);
 }
 
 async function workspaceRealm(context: Context, url: URL, signal?: AbortSignal): Promise<WorkspaceRealm> {
   const rawId = url.searchParams.get("sessionId");
-  if (rawId === null) throw new WorkspaceHttpError(400, "缺少 DSH sessionId。");
+  if (rawId === null) throw new WorkspaceHttpError(400, "bad-request", "缺少 DSH sessionId。");
   return workspaceRealmForSession(context, rawId, signal);
 }
 
@@ -785,7 +787,7 @@ async function assertNoSymlinkSegments(realm: WorkspaceRealm, relativePath: stri
   }
   const results = await Promise.all(prefixes.map((prefix) => realm.fs.lstat(prefix, { cwd: realm.cwd }, signal)));
   if (results.some((info) => info?.type === "symlink")) {
-    throw new WorkspaceHttpError(403, "工作台不允许访问符号链接路径。");
+    throw new WorkspaceHttpError(403, "symlink-path", "工作台不允许访问符号链接路径。");
   }
 }
 
@@ -793,21 +795,21 @@ async function creativeTarget(realm: WorkspaceRealm, path: string, kind: "text" 
   assertCreativePath(path, kind);
   await assertNoSymlinkSegments(realm, path, signal);
   const creativeRootPath = creativeRootDirectory(path);
-  if (creativeRootPath === undefined) throw new WorkspaceHttpError(403, "文件路径不在创作工作台中。");
+  if (creativeRootPath === undefined) throw new WorkspaceHttpError(403, "path-outside-workbench", "文件路径不在创作工作台中。");
   const resolveOpts = signal === undefined ? { cwd: realm.cwd } : { cwd: realm.cwd, signal };
   const [creativeRoot, target] = await Promise.all([
     creativeRootPath === "" ? Promise.resolve(realm.root) : realm.fs.resolve(creativeRootPath, resolveOpts),
     realm.fs.resolve(path, resolveOpts)
   ]);
   if (!realm.fs.contains(realm.root, creativeRoot) || !realm.fs.contains(creativeRoot, target)) {
-    throw new WorkspaceHttpError(403, "文件路径离开了创作工作台目录。");
+    throw new WorkspaceHttpError(403, "path-outside-workbench", "文件路径离开了创作工作台目录。");
   }
   return target;
 }
 
 function requireRegularFile(info: FsInfo | undefined): FsInfo {
-  if (info === undefined) throw new WorkspaceHttpError(404, "文件不存在。");
-  if (info.type !== "file") throw new WorkspaceHttpError(415, "目标不是可编辑的普通文件。");
+  if (info === undefined) throw new WorkspaceHttpError(404, "not-found", "文件不存在。");
+  if (info.type !== "file") throw new WorkspaceHttpError(415, "unsupported-file", "目标不是可编辑的普通文件。");
   return info;
 }
 
@@ -815,7 +817,7 @@ function requireRegularFile(info: FsInfo | undefined): FsInfo {
 async function readVersionedFile(fs: FileSystem, target: FsTarget, maxBytes: number, signal?: AbortSignal): Promise<ReadFileResult> {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const before = requireRegularFile(await fs.stat(target, signal));
-    if (before.size !== undefined && before.size > maxBytes) throw new WorkspaceHttpError(413, "文件超过工作台大小限制。");
+    if (before.size !== undefined && before.size > maxBytes) throw new WorkspaceHttpError(413, "too-large", "文件超过工作台大小限制。");
     const bytes = await fs.readBytes(target, signal, maxBytes);
     const after = requireRegularFile(await fs.stat(target, signal));
     if (before.version !== after.version) continue;
@@ -823,11 +825,11 @@ async function readVersionedFile(fs: FileSystem, target: FsTarget, maxBytes: num
     try {
       content = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     } catch {
-      throw new WorkspaceHttpError(415, "文件不是有效的 UTF-8 文本。");
+      throw new WorkspaceHttpError(415, "unsupported-file", "文件不是有效的 UTF-8 文本。");
     }
     return { content, bytes: bytes.byteLength, version: after.version };
   }
-  throw new WorkspaceHttpError(409, "文件正在被修改，请重试。");
+  throw new WorkspaceHttpError(409, "file-busy", "文件正在被修改，请重试。");
 }
 
 async function isNovelBookDirectory(realm: WorkspaceRealm, bookTarget: FsTarget, signal?: AbortSignal): Promise<boolean> {
@@ -1054,7 +1056,7 @@ async function workspaceGameProjects(
       root,
       title: gameProjectTitle(brief, id),
       previewReady: preview.ready,
-      previewUrl: preview.ready
+      previewUrl: preview.ready && requestHost !== undefined && normalizePreviewAuthority(requestHost) !== undefined
         ? `/oh-story/game-preview/${mintPreviewToken(previewSecret, { sessionId: realm.sessionId, root, host: requestHost })}/index.html`
         : undefined,
       previewVersion: preview.version
@@ -1205,9 +1207,9 @@ function previewAssetSources(request: IncomingMessage, protocol: "http:" | "http
  * (which do persist across that navigation) still grant it script execution. The `sandbox`
  * directive makes each response self-confining regardless of the iframe attribute.
  */
-export function previewContentSecurityPolicy(assets: string): string {
+export function previewContentSecurityPolicy(assets: string, isolated: boolean): string {
   return [
-    "sandbox allow-scripts allow-forms allow-modals allow-downloads allow-same-origin",
+    `sandbox allow-scripts allow-forms allow-modals allow-downloads${isolated ? " allow-same-origin" : ""}`,
     "default-src 'none'",
     `script-src 'unsafe-inline' 'wasm-unsafe-eval' blob: ${assets}`,
     `style-src 'unsafe-inline' ${assets}`,
@@ -1226,14 +1228,25 @@ export function previewContentSecurityPolicy(assets: string): string {
   ].join("; ");
 }
 
-function previewSecurityHeaders(request: IncomingMessage, protocol: "http:" | "https:" = "http:"): Record<string, string> {
+/**
+ * `isolated`: the request addresses a loopback alias of the minting Host, a different origin from
+ * the DSH page, so the document may keep its own origin (and its `localStorage`). Anywhere else —
+ * the DSH page's own authority, and every remote deployment, where no alias exists — the response
+ * confines itself to an opaque origin, so game script can never act as the DSH page.
+ *
+ * `Access-Control-Allow-Origin` is sent only to an opaque-origin requester (`Origin: null`), whose
+ * module scripts and `fetch` are CORS requests; an isolated document loads its own origin and needs
+ * none.
+ */
+function previewSecurityHeaders(request: IncomingMessage, isolated: boolean, protocol: "http:" | "https:" = "http:"): Record<string, string> {
   const assets = previewAssetSources(request, protocol);
   return {
     "cache-control": "no-store",
     "x-content-type-options": "nosniff",
     "cross-origin-resource-policy": "cross-origin",
-    "access-control-allow-origin": "*",
-    "content-security-policy": previewContentSecurityPolicy(assets)
+    vary: "Origin",
+    ...(request.headers.origin === "null" ? { "access-control-allow-origin": "null" } : {}),
+    "content-security-policy": previewContentSecurityPolicy(assets, isolated)
   };
 }
 
@@ -1255,12 +1268,12 @@ function parsePreviewTarget(pathname: string, previewSecret: Uint8Array): Parsed
   try {
     segments = pathname.split("/").slice(3).map((segment) => decodeURIComponent(segment));
   } catch {
-    throw new WorkspaceHttpError(400, "游戏预览地址无效。");
+    throw new WorkspaceHttpError(400, "preview-target-invalid", "游戏预览地址无效。");
   }
   const signedToken = segments.shift();
   const path = segments.join("/") || "index.html";
   if (signedToken === undefined || signedToken === "" || !safeRelativePath(path)) {
-    throw new WorkspaceHttpError(400, "游戏预览地址无效。");
+    throw new WorkspaceHttpError(400, "preview-target-invalid", "游戏预览地址无效。");
   }
   const verified = verifyPreviewToken(signedToken, previewSecret);
   return { verified, path };
@@ -1272,7 +1285,7 @@ async function resolvePreviewAsset(
   signal: AbortSignal
 ): Promise<ResolvedPreviewAsset> {
   const { verified, path } = parsed;
-  const realm = await workspaceRealmForSession(context, verified.sessionId, signal);
+  const realm = await liveWorkspaceRealm(context, verified.sessionId, signal);
   const root = verified.root;
   const fullRelative = `${root}/build/app/${path}`;
   await assertNoSymlinkSegments(realm, fullRelative, signal);
@@ -1282,7 +1295,7 @@ async function resolvePreviewAsset(
     realm.fs.resolve(fullRelative, resolveOpts)
   ]);
   if (!realm.fs.contains(realm.root, appRoot) || !realm.fs.contains(appRoot, target)) {
-    throw new WorkspaceHttpError(403, "预览资源离开了游戏目录。");
+    throw new WorkspaceHttpError(403, "path-outside-workbench", "预览资源离开了游戏目录。");
   }
   const info = requireRegularFile(await realm.fs.stat(target, signal));
   const mimeType = previewContentType(path);
@@ -1294,9 +1307,10 @@ async function sendPreviewAsset(
   response: ServerResponse,
   asset: ResolvedPreviewAsset,
   signal: AbortSignal,
+  isolated: boolean,
   protocol: "http:" | "https:" = "http:"
 ): Promise<void> {
-  const security = previewSecurityHeaders(request, protocol);
+  const security = previewSecurityHeaders(request, isolated, protocol);
   if (asset.mimeType.startsWith("audio/") || asset.mimeType.startsWith("video/")) {
     const fetchResponse = await workspaceMediaResponse(
       request.method ?? "GET",
@@ -1313,7 +1327,7 @@ async function sendPreviewAsset(
     return;
   }
   if (asset.info.size !== undefined && asset.info.size > PREVIEW_FILE_LIMIT) {
-    throw new WorkspaceHttpError(413, "预览资源过大。");
+    throw new WorkspaceHttpError(413, "too-large", "预览资源过大。");
   }
   if (request.method === "HEAD" && !asset.mimeType.startsWith("text/html") && asset.info.size !== undefined) {
     response.writeHead(200, {
@@ -1345,61 +1359,29 @@ async function sendPreviewAsset(
 function mapFsError(error: unknown): WorkspaceHttpError | undefined {
   if (!(error instanceof FsError)) return undefined;
   switch (error.code) {
-    case "FS_NOT_FOUND": return new WorkspaceHttpError(404, "文件不存在。");
-    case "FS_TOO_LARGE": return new WorkspaceHttpError(413, "文件超过工作台大小限制。");
+    case "FS_NOT_FOUND": return new WorkspaceHttpError(404, "not-found", "文件不存在。");
+    case "FS_TOO_LARGE": return new WorkspaceHttpError(413, "too-large", "文件超过工作台大小限制。");
     case "FS_NOT_TEXT":
-    case "FS_NOT_REGULAR_FILE": return new WorkspaceHttpError(415, "目标不是可编辑的文本文件。");
+    case "FS_NOT_REGULAR_FILE": return new WorkspaceHttpError(415, "unsupported-file", "目标不是可编辑的文本文件。");
     case "FS_PERMISSION_DENIED":
-    case "FS_SANDBOX_DENIED": return new WorkspaceHttpError(403, "当前 DSH 权限不允许修改该文件。");
+    case "FS_SANDBOX_DENIED": return new WorkspaceHttpError(403, "permission-denied", "当前 DSH 权限不允许修改该文件。");
     case "FS_STALE_VERSION":
-    case "FS_NOT_OBSERVED": return new WorkspaceHttpError(412, "文件已在磁盘上更新。请处理冲突后再保存。");
-    case "FS_ABORTED": return new WorkspaceHttpError(409, "文件操作已取消。");
-    default: return new WorkspaceHttpError(500, "DSH 文件系统操作失败。");
+    case "FS_NOT_OBSERVED": return new WorkspaceHttpError(412, "stale-version", "文件已在磁盘上更新。请处理冲突后再保存。");
+    case "FS_ABORTED": return new WorkspaceHttpError(409, "aborted", "文件操作已取消。");
+    default: return new WorkspaceHttpError(500, "filesystem-failed", "DSH 文件系统操作失败。");
   }
 }
 
 function errorToFetchResponse(context: Context, error: unknown): Response {
-  const mapped = error instanceof WorkspaceHttpError ? error : mapFsError(error);
+  const mapped = error instanceof MediaSettingError ? new WorkspaceHttpError(error.status, error.code, error.message)
+    : error instanceof WorkspaceHttpError ? error : mapFsError(error);
   if (mapped === undefined) context.logger("oh-story").error("workspace route failed", error);
-  return jsonResponse(mapped?.status ?? 500, { error: mapped?.message ?? "Oh Story workspace operation failed." });
-}
-
-async function handleStylesheetFetch(request: Request): Promise<Response> {
-  const asset = await loadWorkbenchStylesheet();
-  if (asset.bytes.byteLength === 0) {
-    return new Response("/* workbench stylesheet unavailable */\n", {
-      status: 503,
-      headers: {
-        "content-type": "text/css; charset=utf-8",
-        "cache-control": "no-store",
-        "x-content-type-options": "nosniff"
-      }
-    });
-  }
-  const url = new URL(request.url);
-  const versionMatched = url.searchParams.get("v") === asset.version;
-  const cacheControl = versionMatched ? "private, max-age=31536000, immutable" : "no-cache";
-  const baseHeaders: Record<string, string> = {
-    "content-type": "text/css; charset=utf-8",
-    "cache-control": cacheControl,
-    etag: asset.etag,
-    "x-content-type-options": "nosniff"
-  };
-  const ifNoneMatch = request.headers.get("if-none-match");
-  if (ifNoneMatch !== null && ifNoneMatch.split(",").map((item) => item.trim()).includes(asset.etag)) {
-    return new Response(null, { status: 304, headers: baseHeaders });
-  }
-  return new Response(request.method === "HEAD" ? null : new Uint8Array(asset.bytes), {
-    status: 200,
-    headers: {
-      ...baseHeaders,
-      "content-length": String(asset.bytes.byteLength)
-    }
-  });
+  return jsonResponse(mapped?.status ?? 500, errorBody(mapped));
 }
 
 async function handleApiFetch(
   context: Context,
+  preflights: ReturnType<typeof createMediaPreflights>,
   routeName: string,
   request: Request,
   options: WorkspaceRouteOptions,
@@ -1408,9 +1390,6 @@ async function handleApiFetch(
   const signal = request.signal;
   const url = new URL(request.url);
   try {
-    if (routeName === "workbench.css" && (request.method === "GET" || request.method === "HEAD")) {
-      return await handleStylesheetFetch(request);
-    }
     if (routeName === "config" && request.method === "GET") {
       return jsonResponse(200, { welcomeGuide: options.welcomeGuide?.() ?? true });
     }
@@ -1439,23 +1418,33 @@ async function handleApiFetch(
       };
       return jsonResponse(200, payload);
     }
+    if (routeName === "skill-shadows" && request.method === "GET") {
+      const realm = await workspaceRealm(context, url, signal);
+      const report: SkillShadowReport = await options.skillShadows?.(realm.agent, realm.cwd, signal) ?? { shadows: [], complete: true };
+      return jsonResponse(200, report);
+    }
+    if (routeName === "media-settings" && request.method === "POST") {
+      return await updateMediaSetting(context, request, preflights.reset);
+    }
+    // Host probes spawn through DSH's subprocess seam when the Host composes it (every DSH Web
+    // line does), so they see the environment DSH gives its children.
     if (routeName === "video-preflight" && request.method === "GET") {
-      return jsonResponse(200, await videoPreflight());
+      return jsonResponse(200, await preflights.video.read());
     }
     if (routeName === "drama-preflight" && request.method === "GET") {
-      return jsonResponse(200, await dramaPreflight());
+      return jsonResponse(200, await preflights.drama.read());
     }
     if (routeName === "file" && request.method === "GET") {
       const realm = await workspaceRealm(context, url, signal);
       const path = url.searchParams.get("path");
-      if (path === null) throw new WorkspaceHttpError(400, "缺少文件路径。");
+      if (path === null) throw new WorkspaceHttpError(400, "bad-request", "缺少文件路径。");
       const file = await readVersionedFile(realm.fs, await creativeTarget(realm, path, "text", signal), options.maxBytes, signal);
       return jsonResponse(200, { path, ...file });
     }
     if (routeName === "media" && (request.method === "GET" || request.method === "HEAD")) {
       const realm = await workspaceRealm(context, url, signal);
       const path = url.searchParams.get("path");
-      if (path === null) throw new WorkspaceHttpError(400, "缺少媒体文件路径。");
+      if (path === null) throw new WorkspaceHttpError(400, "bad-request", "缺少媒体文件路径。");
       const target = await creativeTarget(realm, path, "media", signal);
       const info = requireRegularFile(await realm.fs.stat(target, signal));
       return await workspaceMediaResponse(
@@ -1471,11 +1460,11 @@ async function handleApiFetch(
     if (routeName === "file" && (request.method === "PUT" || request.method === "POST")) {
       const realm = await workspaceRealm(context, url, signal);
       const path = url.searchParams.get("path");
-      if (path === null) throw new WorkspaceHttpError(400, "缺少文件路径。");
+      if (path === null) throw new WorkspaceHttpError(400, "bad-request", "缺少文件路径。");
       const input = await fetchJsonBody(request, options.maxBytes * 6 + 1_024);
-      if (typeof input.content !== "string") throw new WorkspaceHttpError(400, "content 必须是字符串。");
-      if (typeof input.baseVersion !== "string" || input.baseVersion === "") throw new WorkspaceHttpError(400, "baseVersion 必须是有效版本。");
-      if (Buffer.byteLength(input.content) > options.maxBytes) throw new WorkspaceHttpError(413, "文件超过工作台大小限制。");
+      if (typeof input.content !== "string") throw new WorkspaceHttpError(400, "bad-request", "content 必须是字符串。");
+      if (typeof input.baseVersion !== "string" || input.baseVersion === "") throw new WorkspaceHttpError(400, "bad-request", "baseVersion 必须是有效版本。");
+      if (Buffer.byteLength(input.content) > options.maxBytes) throw new WorkspaceHttpError(413, "too-large", "文件超过工作台大小限制。");
       const outcome = await realm.fs.writeText(
         await creativeTarget(realm, path, "text", signal),
         input.content,
@@ -1485,7 +1474,7 @@ async function handleApiFetch(
       );
       return jsonResponse(200, { path, content: outcome.after, bytes: Buffer.byteLength(outcome.after), version: outcome.version });
     }
-    return jsonResponse(404, { error: "Oh Story route not found." });
+    return jsonResponse(404, errorBody(new WorkspaceHttpError(404, "route-not-found", "Oh Story 路由不存在。")));
   } catch (error) {
     return errorToFetchResponse(context, error);
   }
@@ -1495,7 +1484,6 @@ async function handleGamePreview(
   context: Context,
   request: IncomingMessage,
   response: ServerResponse,
-  options: WorkspaceRouteOptions,
   previewSecret: Uint8Array
 ): Promise<void> {
   const abortController = new AbortController();
@@ -1504,29 +1492,25 @@ async function handleGamePreview(
   try {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
     if (!url.pathname.startsWith("/oh-story/game-preview/")) {
-      send(response, 404, { error: "Oh Story route not found." });
+      send(response, 404, errorBody(new WorkspaceHttpError(404, "route-not-found", "Oh Story 路由不存在。")));
       return;
     }
     if (request.method !== "GET" && request.method !== "HEAD") {
-      send(response, 405, { error: "Method not allowed." });
+      send(response, 405, errorBody(new WorkspaceHttpError(405, "method-not-allowed", "游戏预览只接受 GET 与 HEAD。")));
       return;
     }
     const parsed = parsePreviewTarget(url.pathname, previewSecret);
-    const webServer = context.get("webServer") as { readonly host?: string; readonly protocol?: "http:" | "https:" } | undefined;
-    const protocol = webServer?.protocol ?? "http:";
-    const trusted = parsed.verified.host !== undefined
-      ? isBoundPreviewAssetRequest(request, parsed.verified.host, protocol)
-      : isTrustedPreviewAssetRequest(request, options.trustedHosts ?? [], webServer?.host, protocol);
-    if (!trusted) {
-      throw new WorkspaceHttpError(403, "请求来源不受信任。");
+    const { protocol } = context.webServer;
+    if (!isBoundPreviewAssetRequest(request, parsed.verified.host, protocol)) {
+      throw new WorkspaceHttpError(403, "untrusted-origin", "请求来源不受信任。");
     }
     const asset = await resolvePreviewAsset(context, parsed, signal);
-    await sendPreviewAsset(request, response, asset, signal, protocol);
+    await sendPreviewAsset(request, response, asset, signal, isLoopbackAliasRequest(request, parsed.verified.host, protocol), protocol);
   } catch (error) {
     if (response.writableEnded || response.destroyed) return;
     const mapped = error instanceof WorkspaceHttpError ? error : mapFsError(error);
     if (mapped === undefined) context.logger("oh-story").error("game preview route failed", error);
-    send(response, mapped?.status ?? 500, { error: mapped?.message ?? "Oh Story workspace operation failed." });
+    send(response, mapped?.status ?? 500, errorBody(mapped));
   }
 }
 
@@ -1534,56 +1518,63 @@ function buildConnectionFetchRoutes(
   context: Context,
   options: WorkspaceRouteOptions,
   previewSecret: Uint8Array
-): readonly ConnectionFetchRouteSpec[] {
+): readonly ConnectionFetchRoute[] {
+  const preflights = createMediaPreflights(context);
   return [
     {
       path: "/api/oh-story/config",
       methods: ["GET"],
       requestBody: "buffered",
-      fetch: (request) => handleApiFetch(context, "config", request, options, previewSecret)
+      fetch: (request) => handleApiFetch(context, preflights, "config", request, options, previewSecret)
     },
     {
       path: "/api/oh-story/workspace",
       methods: ["GET"],
       requestBody: "buffered",
-      fetch: (request) => handleApiFetch(context, "workspace", request, options, previewSecret)
+      fetch: (request) => handleApiFetch(context, preflights, "workspace", request, options, previewSecret)
     },
     {
       path: "/api/oh-story/file",
       methods: ["GET", "POST"],
       requestBody: "buffered",
-      fetch: (request) => handleApiFetch(context, "file", request, options, previewSecret)
+      fetch: (request) => handleApiFetch(context, preflights, "file", request, options, previewSecret)
     },
     {
       path: "/api/oh-story/media",
       methods: ["GET", "HEAD"],
       requestBody: "buffered",
-      fetch: (request) => handleApiFetch(context, "media", request, options, previewSecret)
+      fetch: (request) => handleApiFetch(context, preflights, "media", request, options, previewSecret)
+    },
+    {
+      path: "/api/oh-story/media-settings",
+      methods: ["POST"],
+      requestBody: "buffered",
+      fetch: (request) => handleApiFetch(context, preflights, "media-settings", request, options, previewSecret)
     },
     {
       path: "/api/oh-story/drama-preflight",
       methods: ["GET"],
       requestBody: "buffered",
-      fetch: (request) => handleApiFetch(context, "drama-preflight", request, options, previewSecret)
+      fetch: (request) => handleApiFetch(context, preflights, "drama-preflight", request, options, previewSecret)
+    },
+    {
+      path: "/api/oh-story/skill-shadows",
+      methods: ["GET"],
+      requestBody: "buffered",
+      fetch: (request) => handleApiFetch(context, preflights, "skill-shadows", request, options, previewSecret)
     },
     {
       path: "/api/oh-story/video-preflight",
       methods: ["GET"],
       requestBody: "buffered",
-      fetch: (request) => handleApiFetch(context, "video-preflight", request, options, previewSecret)
-    },
-    {
-      path: WORKBENCH_CSS_API_PATH,
-      methods: ["GET", "HEAD"],
-      requestBody: "buffered",
-      fetch: (request) => handleApiFetch(context, "workbench.css", request, options, previewSecret)
+      fetch: (request) => handleApiFetch(context, preflights, "video-preflight", request, options, previewSecret)
     }
   ];
 }
 
 /**
  * Mount the Oh Story editor API:
- * - All non-game JSON/media/CSS endpoints register on DSH `connection.fetch.register`
+ * - All non-game JSON/media endpoints register on DSH `connection.fetch.register`
  *   under `/api/oh-story/*` (inheriting DSH's connection auth, remote login, reverse proxies,
  *   Electron IPC, and `client-connection.trustedHosts` natively).
  * - `/oh-story/game-preview/<token>/<path>` stays on `webServer.register` because
@@ -1594,70 +1585,37 @@ export function registerWorkspaceRoute(context: Context, options: WorkspaceRoute
   const previewSecret = options.previewTokenSecret ?? createPreviewTokenSecret();
   const fetchRoutes = buildConnectionFetchRoutes(context, options, previewSecret);
 
-  // Pre-warm the static CSS hash so `webserver/index-inject` emits a versioned `<link>` immediately.
-  void loadWorkbenchStylesheet().catch(() => undefined);
+  // `connection` is optional: the plugin still loads on a Host without it, and the routes follow
+  // the service across restarts. The type-only import above types it; nothing loads at runtime.
+  void context.inject(["connection"], (connCtx) => {
+    connCtx.effect(() => {
+      const disposers = fetchRoutes.map((route) => connCtx.connection.fetch.register(route));
+      return async () => {
+        await Promise.all(disposers.map((dispose) => dispose().catch(() => undefined)));
+      };
+    }, "oh-story: DSH connection.fetch API");
+  });
 
-  const registerFetchRoutesOn = (conn: ConnectionFetchService): (() => Promise<void>) | undefined => {
-    const fetchService = conn.fetch;
-    if (fetchService === undefined || typeof fetchService.register !== "function") return undefined;
-    const disposers = fetchRoutes.map((route) => fetchService.register(route));
-    return async () => {
-      await Promise.all(disposers.map((dispose) => Promise.resolve(dispose()).catch(() => undefined)));
-    };
-  };
-
-  if (typeof (context as { inject?: unknown }).inject === "function") {
-    void context.inject(["connection"] as never, (connCtx: Context) => {
-      const conn = connCtx.get("connection") as ConnectionFetchService | undefined;
-      if (conn?.fetch?.register === undefined) return;
-      connCtx.effect(() => registerFetchRoutesOn(conn) ?? (() => {}), "oh-story: DSH connection.fetch API");
-    });
-  }
-
-  if (typeof (context as { on?: unknown }).on === "function") {
-    context.on("webserver/index-inject", (table) => {
-      const baseHref = "api/oh-story/workbench.css";
-      const href = cachedWorkbenchStylesheet !== undefined
-        ? `${baseHref}?v=${cachedWorkbenchStylesheet.version}`
-        : baseHref;
-      table.push({
-        kind: "html",
-        placement: "head",
-        html: `<link id="oh-story-workbench-css" rel="stylesheet" href="${href}">`
-      });
-    });
-    // DSH 0.2.3+ rejects `Sec-Fetch-Site: cross-site` in `webserver/authorize` before named
-    // routes run, even when `auth: "anonymous"`. Sandboxed game previews intentionally load on
-    // the loopback alias origin (127.0.0.1 ↔ localhost) to isolate `localStorage` from DSH and
-    // enforce their own Host-bound HMAC capability token + Origin fence in `handleGamePreview`.
-    (context.on as (
-      event: string,
-      listener: (request: IncomingMessage, response: ServerResponse, next: () => Promise<void>) => Promise<void>
-    ) => void)("webserver/request", async (request, response, next) => {
-      const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
-      if (!pathname.startsWith("/oh-story/game-preview/")) {
-        await next();
-        return;
-      }
-      await handleGamePreview(context, request, response, options, previewSecret);
-    });
-  }
+  // DSH rejects `Sec-Fetch-Site: cross-site` in `webserver/authorize` before named
+  // routes run, even when `auth: "anonymous"`. Sandboxed game previews intentionally load on
+  // the loopback alias origin (127.0.0.1 ↔ localhost) to isolate `localStorage` from DSH and
+  // enforce their own Host-bound HMAC capability token + Origin fence in `handleGamePreview`.
+  context.on("webserver/request", async (request, response, next) => {
+    const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
+    if (!pathname.startsWith("/oh-story/game-preview/")) {
+      await next();
+      return;
+    }
+    await handleGamePreview(context, request, response, previewSecret);
+  });
 
   context.effect(() => {
     const disposeWeb = context.webServer.register({
       kind: "prefix",
       path: "/oh-story/game-preview",
       auth: "anonymous",
-      handler: (request, response) => handleGamePreview(context, request, response, options, previewSecret)
-    } as Parameters<typeof context.webServer.register>[0]);
-    const directConn = typeof (context as { inject?: unknown }).inject === "function"
-      ? undefined
-      : context.get("connection") as ConnectionFetchService | undefined;
-    const disposeConn = directConn !== undefined ? registerFetchRoutesOn(directConn) : undefined;
-    return async () => {
-      disposeWeb();
-      await disposeConn?.();
-      resetPreflightCaches();
-    };
+      handler: (request, response) => handleGamePreview(context, request, response, previewSecret)
+    });
+    return disposeWeb;
   }, "oh-story: DSH-session workspace API");
 }

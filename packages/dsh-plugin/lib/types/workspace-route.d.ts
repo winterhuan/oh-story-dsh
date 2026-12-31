@@ -1,24 +1,25 @@
 import type { Context } from "@deepseek-ai/cordis";
+import type { Agent } from "@deepseek-ai/dsh-agent";
 import { type DramaAdapterStatus } from "./drama-adapters.js";
-import { type PythonProbe } from "./host-python.js";
+import { type CommandProbe, type PythonProbe } from "./host-python.js";
+import { type MediaSettingState } from "./media-credentials.js";
+import type { SkillShadowReport } from "./skill-shadowing.js";
 import { type VideoProjectSummary } from "./video-project.js";
-/** Canonical DSH `connection.fetch.register` path for the combined workbench CSS asset. */
-export declare const WORKBENCH_CSS_API_PATH = "/api/oh-story/workbench.css";
-export interface WorkbenchStylesheetAsset {
-    readonly css: string;
-    readonly bytes: Buffer;
-    readonly version: string;
-    readonly etag: string;
+interface MediaPreflight {
+    readonly writable: boolean;
+    readonly readOnly?: readonly string[];
+    readonly settings: Readonly<Record<string, MediaSettingState>>;
 }
 export interface WorkspaceRouteOptions {
     readonly maxBytes: number;
-    readonly trustedHosts?: readonly string[];
     readonly welcomeGuide?: () => boolean;
     /** Optional override for signed game-preview tokens (defaults to a per-mount random 32-byte key). */
     readonly previewTokenSecret?: Uint8Array;
+    /** Plugin-published Skills a nearer DSH skill layer shadows for the Session's Agent (`skill-shadowing.ts`). */
+    readonly skillShadows?: (agent: Agent, cwd: string, signal?: AbortSignal) => Promise<SkillShadowReport>;
 }
 /** Host-process capability probe for Video Recap 0.8.0 (local-first; zero MiMo dependencies). */
-export interface VideoPreflightStatus {
+export interface VideoPreflightStatus extends MediaPreflight {
     readonly python: PythonProbe;
     readonly ffmpeg: {
         readonly ok: boolean;
@@ -49,13 +50,15 @@ export interface VideoPreflightStatus {
         };
         readonly remote: boolean;
     };
+    /** Credentials set on the Host that DSH scrubs from the Agent's shell; only `oh_story_media_run` forwards them. */
+    readonly hostOnlyKeys: readonly string[];
 }
 /**
  * Host-process view of short-drama production: which bundled media adapters
  * have their environment set, and where the adapter config the Agent passes to
  * `production_tool.py run` lives. Values never leave the process.
  */
-export interface DramaPreflightSummary {
+export interface DramaPreflightSummary extends MediaPreflight {
     readonly python: PythonProbe;
     readonly adapterConfig: {
         readonly path: string;
@@ -91,8 +94,12 @@ export interface WorkspacePayload {
 export interface PreviewTokenPayload {
     readonly sessionId: string;
     readonly root: string;
-    /** Normalized minting Host authority (`host[:port]`) bound into the HMAC payload. */
-    readonly host?: string | undefined;
+    /**
+     * Normalized `Host` (`host[:port]`) of the authenticated workbench request that minted the token.
+     * DSH's own Connection admitted that request, so a preview request addressed to this authority
+     * (or its loopback alias) inherits DSH's Host decision instead of re-deciding it.
+     */
+    readonly host: string;
     /** Expiry unix timestamp in seconds. */
     readonly exp: number;
 }
@@ -104,24 +111,32 @@ export interface GamePreviewErrorMessage {
     readonly lineno?: number | undefined;
     readonly colno?: number | undefined;
 }
+/**
+ * A refusal the workbench can act on. Every JSON error body is `{ code: "oh-story/<reason>", message }`:
+ * `code` is stable for programs, `message` is Chinese text the workbench may show as is.
+ */
+export declare class WorkspaceHttpError extends Error {
+    readonly status: number;
+    readonly code: string;
+    constructor(status: number, reason: string, message: string);
+}
+/** The JSON body of every error response of the plugin's routes. */
+export interface WorkspaceErrorBody {
+    readonly code: string;
+    readonly message: string;
+}
 export declare function createPreviewTokenSecret(): Buffer;
 /** Reset the cached workbench stylesheet (for recovery and unit tests). */
-export declare function resetWorkbenchStylesheetCache(): void;
 /**
- * Load and cache the combined workbench stylesheet (`lib/workbench.css` in built packages,
- * falling back to concatenating `src/client/*.css` during direct source/test runs).
- * Empty reads are never cached so transient startup/rebuild failures recover automatically.
- */
-export declare function loadWorkbenchStylesheet(readText?: (file: string) => Promise<string>): Promise<WorkbenchStylesheetAsset>;
-/**
- * Mint an HMAC-SHA256 signed capability token bound to `{ sessionId, root, host?, exp }`.
+ * Mint an HMAC-SHA256 signed capability token bound to `{ sessionId, root, host, exp }`. A token is
+ * always bound to the minting Host; without a usable Host there is no preview URL.
  * By default `exp` is quantized to 12-hour buckets (yielding 12–24 hour validity) so periodic
  * workspace polls keep a stable `previewUrl` and active game iframes never rotate or 401 mid-play.
  */
 export declare function mintPreviewToken(secret: Uint8Array, input: {
     readonly sessionId: string;
     readonly root: string;
-    readonly host?: string | undefined;
+    readonly host: string;
     readonly exp?: number | undefined;
 }, nowMs?: number): string;
 /** Verify a signed preview capability token with constant-time HMAC comparison and expiry check. */
@@ -132,9 +147,10 @@ export declare function verifyPreviewToken(tokenValue: string, secret: Uint8Arra
  * offline/cloud TTS and local Whisper / remote ASR backends.
  */
 export declare function probeVideoPreflight(options?: {
+    readonly context?: Context;
     readonly env?: NodeJS.ProcessEnv;
     readonly platform?: NodeJS.Platform;
-    readonly probeCommand?: (command: string, args: readonly string[]) => Promise<string | undefined>;
+    readonly probeCommand?: CommandProbe;
     readonly isFile?: (path: string) => Promise<boolean>;
 }): Promise<VideoPreflightStatus>;
 export interface ByteRange {
@@ -148,6 +164,13 @@ export interface ByteRange {
 export declare function parseByteRange(value: string | undefined, size: number): ByteRange | undefined | null;
 export declare function assertCreativePath(path: string, kind: "text" | "media"): void;
 export declare function mediaMimeTypeForPath(path: string): string | undefined;
+/**
+ * The HTTP status for a failed `agent` lookup. DSH Web's session controller rejects with a
+ * `RemoteError` whose `code` names the cause (`packages/api/session-controller/src/agent.ts`, the
+ * same codes on 0.2.2-rc.5, 0.2.3-alpha.4 and 0.3.0-rc.1); the class is recognised by its
+ * `isDSHRemoteError` brand, so the plugin needs no value import of DSH's protocol package.
+ */
+export declare function lookupFailure(error: unknown): WorkspaceHttpError;
 export declare function gameRoot(path: string): boolean;
 /**
  * The game's name from its brief's first heading, e.g. `# PRODUCT_BRIEF — 《雪夜渡》` → `雪夜渡`.
@@ -169,10 +192,10 @@ export declare function injectGamePreviewErrorBridge(html: string): string;
  * (which do persist across that navigation) still grant it script execution. The `sandbox`
  * directive makes each response self-confining regardless of the iframe attribute.
  */
-export declare function previewContentSecurityPolicy(assets: string): string;
+export declare function previewContentSecurityPolicy(assets: string, isolated: boolean): string;
 /**
  * Mount the Oh Story editor API:
- * - All non-game JSON/media/CSS endpoints register on DSH `connection.fetch.register`
+ * - All non-game JSON/media endpoints register on DSH `connection.fetch.register`
  *   under `/api/oh-story/*` (inheriting DSH's connection auth, remote login, reverse proxies,
  *   Electron IPC, and `client-connection.trustedHosts` natively).
  * - `/oh-story/game-preview/<token>/<path>` stays on `webServer.register` because
@@ -180,4 +203,5 @@ export declare function previewContentSecurityPolicy(assets: string): string;
  *   short-lived Host-bound HMAC token.
  */
 export declare function registerWorkspaceRoute(context: Context, options: WorkspaceRouteOptions): void;
+export {};
 //# sourceMappingURL=workspace-route.d.ts.map

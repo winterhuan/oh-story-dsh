@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atomic reference-video analyzer: shot rhythm, loudness/audio density, and contact sheet.
+"""Atomic reference-video analyzer: craft signals, shot rhythm, loudness/audio density, and contact sheet.
 
 Stdlib + ffmpeg/ffprobe only. Runs 100% locally with zero remote calls.
 """
@@ -14,9 +14,12 @@ import re
 import subprocess
 from pathlib import Path
 
+from _baseline import aggregate_reference_metrics, build_recap_hints, probe_layout
+
 __all__ = [
-    "analyze_reference", "detect_cuts", "main", "parse_ebur128",
-    "parse_scdet", "parse_silences", "probe_video", "render_contact_sheet", "shot_stats",
+    "aggregate_reference_metrics", "analyze_reference", "analyze_reference_batch", "build_craft_signals",
+    "detect_cuts", "main", "parse_ebur128", "parse_scdet", "parse_silences", "parse_srt_cues",
+    "probe_video", "render_contact_sheet", "render_hook_strip", "shot_stats",
 ]
 
 DEFAULT_HARD_SCORE, DEFAULT_SOFT_SCORE = 10.0, 4.0
@@ -32,6 +35,9 @@ _SUMMARY_LRA_RE = re.compile(r"\bLRA:\s*(-?\d+(?:\.\d+)?)\s*LU\b")
 _SUMMARY_PEAK_RE = re.compile(r"True peak:\s*\n\s*Peak:\s*(-?\d+(?:\.\d+)?|-inf)")
 _SILENCE_START_RE = re.compile(r"silence_start:\s*(-?\d+(?:\.\d+)?)")
 _SILENCE_END_RE = re.compile(r"silence_end:\s*(-?\d+(?:\.\d+)?)")
+_SRT_TIME_RE = re.compile(
+    r"(?:(\d+):)?(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*(?:(\d+):)?(\d{2}):(\d{2})[,.](\d{3})"
+)
 
 
 def _number(text: str) -> float | None:
@@ -213,6 +219,97 @@ def parse_silences(stderr: str, duration: float) -> list[list[float]]:
     return spans
 
 
+def parse_srt_cues(srt_path: str | Path) -> list[dict]:
+    """Parse local SRT/VTT cues to estimate dialogue/narration density and gap tightening."""
+    text = Path(srt_path).read_text(encoding="utf-8", errors="replace").lstrip("\ufeff")
+    cues: list[dict] = []
+    for block in re.split(r"\r?\n\s*\r?\n", text.strip()):
+        lines = [ln.strip() for ln in block.splitlines() if ln.strip()]
+        t_idx = next((i for i, ln in enumerate(lines) if "-->" in ln), None)
+        if t_idx is None:
+            continue
+        m = _SRT_TIME_RE.search(lines[t_idx])
+        if not m:
+            continue
+        h1, m1, s1, ms1, h2, m2, s2, ms2 = (int(v or 0) for v in m.groups())
+        start = h1 * 3600 + m1 * 60 + s1 + ms1 / 1000.0
+        end = h2 * 3600 + m2 * 60 + s2 + ms2 / 1000.0
+        body = " ".join(lines[t_idx + 1:]).strip()
+        if body and end > start:
+            cues.append({"start": round(start, 3), "end": round(end, 3), "text": body})
+    return cues
+
+
+def build_craft_signals(
+    *,
+    duration_s: float,
+    shots: dict,
+    loudness: dict | None,
+    silences: list[list[float]],
+    active_audio_share: float | None,
+    cues: list[dict] | None = None,
+    source_duration_s: float | None = None,
+) -> dict:
+    """Summarize hook structure, information density, pause trimming, audio surges, and format alignment."""
+    cuts = list(shots.get("cuts") or [])
+    opening_cuts = [c for c in cuts if c <= 3.0]
+    ending_cuts = [c for c in cuts if c >= max(0.0, duration_s - 3.0)]
+    st_series = list((loudness or {}).get("short_term_1s") or [])
+    opening_lufs = st_series[:3]
+    tail_silence = round(sum(max(0.0, b - max(a, duration_s - 3.0)) for a, b in silences if b >= duration_s - 3.0), 3)
+    energy_rises = [
+        i for i in range(1, len(st_series))
+        if st_series[i] is not None and st_series[i - 1] is not None and (st_series[i] - st_series[i - 1]) >= 3.0
+    ]
+
+    speech_density = None
+    if cues:
+        ordered = sorted(cues, key=lambda c: c["start"])
+        gaps = sorted(max(0.0, b["start"] - a["end"]) for a, b in zip(ordered, ordered[1:]))
+        total_chars = sum(len(re.sub(r"\s+", "", c["text"])) for c in ordered)
+        speech_density = {
+            "line_count": len(ordered),
+            "lines_per_min": round(len(ordered) * 60.0 / duration_s, 1) if duration_s > 0 else None,
+            "chars_per_sec": round(total_chars / duration_s, 2) if duration_s > 0 else None,
+            "median_gap_s": round(_percentile(gaps, 0.5), 3) if gaps else None,
+            "p90_gap_s": round(_percentile(gaps, 0.9), 3) if gaps else None,
+            "gaps_over_1s": sum(1 for g in gaps if g > 1.0),
+        }
+
+    compression = round(source_duration_s / duration_s, 2) if (source_duration_s and duration_s > 0) else None
+    if duration_s >= 420:
+        aligned = ["long-form-recap"]
+    elif duration_s <= 65 and not cues and (shots.get("cuts_per_min") or 0) >= 24:
+        aligned = ["montage-short", "dialogue-fastcut"]
+    elif duration_s <= 95:
+        aligned = ["dialogue-fastcut", "commentary-short", "montage-short"]
+    else:
+        aligned = ["commentary-short", "long-form-recap"]
+
+    return {
+        "opening_3s": {
+            "cuts_in_3s": len(opening_cuts),
+            "first_cut_s": opening_cuts[0] if opening_cuts else (cuts[0] if cuts else None),
+            "short_term_lufs_1s": opening_lufs,
+        },
+        "ending_3s": {"cuts_in_3s": len(ending_cuts), "tail_silence_s": tail_silence},
+        "pacing_profile": {
+            "source_compression_ratio": compression,
+            "speech_density": speech_density,
+            "share_under_1s": shots.get("share_under_1s"),
+            "share_over_8s": shots.get("share_over_8s"),
+        },
+        "audio_rhythm": {
+            "active_audio_share": active_audio_share,
+            "silence_count": len(silences),
+            "max_silence_s": round(max((b - a for a, b in silences), default=0.0), 3),
+            "lra_lu": (loudness or {}).get("lra_lu"),
+            "energy_rise_points_s": energy_rises[:20],
+        },
+        "format_alignment_hints": aligned,
+    }
+
+
 def render_contact_sheet(
     video: str | Path, out_path: str | Path, *,
     duration: float, cols: int = 4, rows: int = 4, cell_width: int = 320,
@@ -233,6 +330,26 @@ def render_contact_sheet(
     return {"path": str(out), "grid": f"{cols}x{rows}", "tile_times_s": times}
 
 
+def render_hook_strip(
+    video: str | Path, out_path: str | Path, *,
+    duration: float, window_s: float = 3.0, frames: int = 6, cell_width: int = 240,
+) -> dict:
+    """Render a 6-frame strip across the opening 3 seconds so hook cuts and text overlays are legible."""
+    span = max(0.3, min(float(window_s), float(duration or window_s)))
+    count = max(2, int(frames))
+    out = Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    times = [round(min(max(0.0, (i + 0.5) * span / count), max(0.0, duration - 0.04)), 2) for i in range(count)]
+    vf = f"trim=0:{span:.3f},setpts=PTS-STARTPTS,fps={count / span:.6f},scale={cell_width}:-2,tile={count}x1"
+    result = _run([
+        "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+        "-i", str(video), "-vf", vf, "-frames:v", "1", str(out),
+    ])
+    if result.returncode != 0 or not out.is_file():
+        raise RuntimeError(f"Hook strip render failed: {result.stderr.strip()[-400:]}")
+    return {"path": str(out), "window_s": round(span, 2), "frames": count, "tile_times_s": times}
+
+
 def _atomic_write_json(path: Path, payload: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
@@ -247,8 +364,9 @@ def analyze_reference(
     video: str | Path, out_dir: str | Path, *,
     hard: float = DEFAULT_HARD_SCORE, soft: float = DEFAULT_SOFT_SCORE,
     cols: int = 4, rows: int = 4, no_sheet: bool = False,
+    srt: str | Path | None = None, source_duration_s: float | None = None,
 ) -> dict:
-    """Measure shot rhythm, loudness/audio density, and optional contact sheet."""
+    """Measure craft signals, shot rhythm, loudness/audio density, and optional contact sheet."""
     if not SCORE_FLOOR * ISOLATION_RATIO <= soft <= hard:
         raise ValueError(f"Expected {SCORE_FLOOR * ISOLATION_RATIO:g} <= soft <= hard")
     source = probe_video(video)
@@ -266,19 +384,64 @@ def analyze_reference(
     silences = parse_silences(result.stderr, duration) if source["has_audio"] else []
     silent_total = sum(b - a for a, b in silences)
     active_share = round(max(0.0, 1.0 - silent_total / duration), 3) if source["has_audio"] and duration > 0 else None
+    shots = {**shot_stats(cuts, duration), "review_windows": review_windows}
+    cues = parse_srt_cues(srt) if srt else None
+    craft_signals = build_craft_signals(
+        duration_s=duration, shots=shots, loudness=loudness, silences=silences,
+        active_audio_share=active_share, cues=cues, source_duration_s=source_duration_s,
+    )
 
+    layout = probe_layout(video, source["width"], source["height"], duration)
     out_root = Path(out_dir)
     sheet = None if no_sheet else render_contact_sheet(
         video, out_root / "contact_sheet.jpg", duration=duration, cols=cols, rows=rows,
     )
+    hook_strip = None if no_sheet else render_hook_strip(
+        video, out_root / "hook_3s.jpg", duration=duration,
+    )
+    audio_block = {"loudness": loudness, "silences": silences, "active_audio_share": active_share}
+    recap_hints = build_recap_hints(
+        duration_s=duration, layout=layout, craft_signals=craft_signals, shots=shots, audio=audio_block,
+    )
     payload = {
-        "schema_version": 1, "source": source,
-        "shots": {**shot_stats(cuts, duration), "review_windows": review_windows},
-        "audio": {"loudness": loudness, "silences": silences, "active_audio_share": active_share},
+        "schema_version": 2, "mode": "single_reference", "reference_count": 1, "source": source,
+        "layout": layout,
+        "craft_signals": craft_signals,
+        "shots": shots,
+        "audio": audio_block,
+        "recap_hints": recap_hints,
+        "hook_strip": hook_strip,
         "contact_sheet": sheet,
     }
     _atomic_write_json(out_root / "reference_metrics.json", payload)
     return payload
+
+
+def analyze_reference_batch(
+    videos: list[str | Path], out_dir: str | Path, *,
+    hard: float = DEFAULT_HARD_SCORE, soft: float = DEFAULT_SOFT_SCORE,
+    cols: int = 4, rows: int = 4, no_sheet: bool = False,
+    srts: list[str | Path] | None = None, source_duration_s: float | None = None,
+) -> dict:
+    """Analyze 1 reference video directly, or 2+ videos into per-ref folders + a merged style baseline."""
+    if len(videos) == 1:
+        srt = srts[0] if srts else None
+        return analyze_reference(
+            videos[0], out_dir, hard=hard, soft=soft, cols=cols, rows=rows,
+            no_sheet=no_sheet, srt=srt, source_duration_s=source_duration_s,
+        )
+    out_root = Path(out_dir)
+    items = []
+    for idx, vid in enumerate(videos, start=1):
+        srt = srts[idx - 1] if srts and idx - 1 < len(srts) else None
+        items.append(analyze_reference(
+            vid, out_root / "refs" / f"ref_{idx:02d}",
+            hard=hard, soft=soft, cols=cols, rows=rows, no_sheet=no_sheet,
+            srt=srt, source_duration_s=source_duration_s,
+        ))
+    merged = aggregate_reference_metrics(items)
+    _atomic_write_json(out_root / "reference_metrics.json", merged)
+    return merged
 
 
 def _parse_grid(raw: str) -> tuple[int, int]:
@@ -289,22 +452,33 @@ def _parse_grid(raw: str) -> tuple[int, int]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Analyze a finished reference video locally.")
-    parser.add_argument("video", help="Path to the finished reference video.")
-    parser.add_argument("--out-dir", required=True, help="Output directory for metrics and contact sheet.")
+    parser = argparse.ArgumentParser(description="Analyze 1+ finished reference videos locally into craft signals & style baseline.")
+    parser.add_argument("videos", nargs="*", help="One or more finished reference video paths.")
+    parser.add_argument("--aggregate", nargs="+", help="Aggregate existing reference_metrics.json files into a style baseline without re-running ffmpeg.")
+    parser.add_argument("--out-dir", required=True, help="Output directory for metrics, hook_3s.jpg, and contact_sheet.jpg.")
+    parser.add_argument("--srt", action="append", default=[], help="Optional subtitle file(s) (.srt/.vtt) aligned by order to videos.")
+    parser.add_argument("--source-duration", type=float, help="Optional original source duration (s) to compute compression ratio.")
     parser.add_argument("--hard", type=float, default=DEFAULT_HARD_SCORE, help="Hard scdet threshold.")
     parser.add_argument("--soft", type=float, default=DEFAULT_SOFT_SCORE, help="Isolated soft scdet threshold.")
     parser.add_argument("--grid", type=_parse_grid, default=(4, 4), help="Contact sheet CxR grid.")
-    parser.add_argument("--no-sheet", action="store_true", help="Skip contact sheet rendering.")
+    parser.add_argument("--no-sheet", action="store_true", help="Skip contact sheet and hook strip rendering.")
     args = parser.parse_args(argv)
     cols, rows = args.grid
-    payload = analyze_reference(
-        args.video, args.out_dir, hard=args.hard, soft=args.soft, cols=cols, rows=rows, no_sheet=args.no_sheet
-    )
+    if args.aggregate:
+        items = [json.loads(Path(p).read_text(encoding="utf-8")) for p in args.aggregate]
+        payload = aggregate_reference_metrics(items)
+        _atomic_write_json(Path(args.out_dir) / "reference_metrics.json", payload)
+    elif args.videos:
+        payload = analyze_reference_batch(
+            args.videos, args.out_dir, hard=args.hard, soft=args.soft, cols=cols, rows=rows,
+            no_sheet=args.no_sheet, srts=args.srt or None, source_duration_s=args.source_duration,
+        )
+    else:
+        parser.error("Provide at least one video path or --aggregate metrics JSON paths.")
     shots = payload["shots"]
     print(
-        f"Analyzed {payload['source']['duration_s']:.1f}s: {len(shots['cuts'])} cuts "
-        f"({shots['cuts_per_min']} cuts/min), median shot {shots['median_s']}s -> "
+        f"Analyzed {payload.get('reference_count', 1)} ref(s) ({payload['source']['duration_s']:.1f}s): "
+        f"{shots.get('cuts_per_min')} cuts/min, median shot {shots.get('median_s')}s -> "
         f"{Path(args.out_dir) / 'reference_metrics.json'}"
     )
     return 0

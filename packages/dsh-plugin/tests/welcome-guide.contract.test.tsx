@@ -1,7 +1,7 @@
 import { Context } from "@deepseek-ai/cordis";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { Config, readWelcomeGuideConfig } from "../src/index.js";
+import { Config, readWelcomeGuideConfig } from "../src/config.js";
 import {
   OhStoryPluginConfig,
   WELCOME_STARTERS,
@@ -68,7 +68,7 @@ describe("welcomeGuide Host Config contract", () => {
     expect(readWelcomeGuideConfig(disabled.welcomeGuide)).toBe(false);
 
     let live = true;
-    const volatileRef = { get: () => live };
+    const volatileRef = { get: () => live } as unknown as Config["welcomeGuide"];
     expect(readWelcomeGuideConfig(volatileRef)).toBe(true);
     live = false;
     expect(readWelcomeGuideConfig(volatileRef)).toBe(false);
@@ -128,6 +128,8 @@ describe("WelcomeGuide and OhStoryPluginConfig UI contract", () => {
     const markup = renderToStaticMarkup(<WelcomeGuide onDismiss={onDismiss} onStartPrompt={onStartPrompt} />);
 
     expect(markup).toContain("Oh Story 创作工作台");
+    expect(markup).toContain('class="oh-zs-logo-mark"');
+    expect(markup).toContain('class="oh-zs-logo-star"');
     expect(markup).not.toContain("Oh Story 已加载");
     expect(markup).not.toContain("内置示例");
     expect(markup).not.toContain("<style>");
@@ -135,11 +137,17 @@ describe("WelcomeGuide and OhStoryPluginConfig UI contract", () => {
     expect(markup).toContain("Standard");
     expect(markup).toContain("关闭欢迎引导");
     expect(markup).toContain("welcomeGuide");
+    expect(markup).toContain("Workspaces");
+    expect(markup).toContain("Plugins");
+    expect(markup).toContain("Oh Story creative workbenches");
     expect(markup).toContain('class="oh-story-welcome-starters"');
     for (const starter of WELCOME_STARTERS) {
       expect(markup).toContain(starter.title);
-      expect(markup).toContain(starter.prompt);
+      // The command is what the click fills in, not something the creator has to read or hover.
+      expect(markup).not.toContain(starter.prompt);
     }
+    // Visible without opening the details: Standard loads the Skills, Minimal does not.
+    expect(markup.slice(markup.indexOf("</details>"))).toContain("Minimal");
 
     const element = WelcomeGuide({ onDismiss, onStartPrompt });
     const header = (element.props.children as readonly { readonly props?: { readonly children?: unknown } }[])[0];
@@ -151,6 +159,13 @@ describe("WelcomeGuide and OhStoryPluginConfig UI contract", () => {
     expect(busyMarkup).toContain("关闭中…");
     expect(busyMarkup).toContain('role="alert"');
     expect(busyMarkup).toContain("保存失败，请重试");
+
+    const compactMarkup = renderToStaticMarkup(<WelcomeGuide onDismiss={onDismiss} compact compactPrompt="/story" onToggleCompact={vi.fn()} />);
+    expect(compactMarkup).toContain('data-compact="true"');
+    expect(compactMarkup).toContain("展开引导");
+    expect(compactMarkup).toContain("已填入输入框，按回车或补充想法即可开始");
+    expect(compactMarkup).not.toContain("/story");
+    expect(compactMarkup).not.toContain('class="oh-story-welcome-starters"');
   });
 
   it("toggles and persists welcomeGuide through DSH ConfigForm when writable", async () => {

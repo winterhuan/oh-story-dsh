@@ -42,7 +42,10 @@ for (const required of [
   "skills/short-drama-edit/references/editing-guide.md",
   "skills/short-drama-breakdown/scripts/breakdown_tool.py",
   "skills/short-drama-video-prompts/references/kling-4.0.md",
-  "skills/short-drama-video-prompts/references/magi-2.md"
+  "skills/short-drama-video-prompts/references/kling-4.5-preview.md",
+  "skills/short-drama-video-prompts/references/magi-2.md",
+  "skills/short-drama-video-prompts/references/happywan.md",
+  "skills/short-drama-video-prompts/references/seedance-2.6.md"
 ]) {
   if (!paths.has(required)) throw new Error(`Bundled Drama Skills are missing the contract asset ${required}.`);
 }

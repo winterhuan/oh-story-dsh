@@ -2,7 +2,7 @@ import { createRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { GameDocumentEditor } from "../src/client/game-documents.js";
-import { VideoDocuments } from "../src/client/video-documents.js";
+import { readableJson, VideoDocuments } from "../src/client/video-documents.js";
 import type { VideoProject } from "../src/client/video-workspace-model.js";
 
 const project: VideoProject = {
@@ -43,7 +43,27 @@ function makeEditor(overrides: Partial<GameDocumentEditor> = {}): GameDocumentEd
 }
 
 describe("VideoDocuments", () => {
-  it("groups v0.8.0 production records under 更多制作记录 and keeps timeline.json inspectable", () => {
+  it("groups v0.8.0 production records under 高级制作记录（JSON）, keeps them collapsed by default, and keeps timeline.json inspectable", () => {
+    const editPlanPath = "video-recaps/ep1/work/EDIT_PLAN.md";
+    const defaultHtml = renderToStaticMarkup(<VideoDocuments
+      project={project}
+      editor={makeEditor({
+        selected: editPlanPath,
+        buffers: {
+          [editPlanPath]: {
+            content: "# 方案",
+            saved: "# 方案",
+            version: "1",
+            source: "disk"
+          }
+        }
+      })}
+      onChat={vi.fn()}
+    />);
+    expect(defaultHtml).toContain("<summary>高级制作记录（JSON）</summary>");
+    expect(defaultHtml).toContain('<optgroup label="高级制作记录（JSON）">');
+    expect(defaultHtml).not.toContain("<details open=\"\"><summary>高级制作记录（JSON）</summary>");
+
     const timelinePath = "video-recaps/ep1/work/timeline.json";
     const html = renderToStaticMarkup(<VideoDocuments
       project={project}
@@ -60,7 +80,7 @@ describe("VideoDocuments", () => {
       })}
       onChat={vi.fn()}
     />);
-    expect(html).toContain("<summary>更多制作记录</summary>");
+    expect(html).toContain("<summary>高级制作记录（JSON）</summary>");
     expect(html).toContain("成片时间线");
     expect(html).toContain("成片体检");
     expect(html).toContain("参考笔记");
@@ -68,6 +88,50 @@ describe("VideoDocuments", () => {
     expect(html).toContain("SRT 字幕（custom.srt）");
     expect(html).toContain('open=""');
     expect(html).toContain("schema_version");
+  });
+
+  it("keeps Save button and status clearly visible in editing mode before and after edits", () => {
+    const narrationPath = "video-recaps/ep1/work/narration.json";
+    const narrationJson = JSON.stringify([{ start: 0, end: 5, narration: "第一段解说" }]);
+    const narrationProject: VideoProject = {
+      ...project,
+      artifacts: [
+        { path: narrationPath, version: "1", label: "解说稿", kind: "script" },
+        ...project.artifacts
+      ]
+    };
+    const cleanEditingHtml = renderToStaticMarkup(<VideoDocuments
+      project={narrationProject}
+      editor={makeEditor({
+        selected: narrationPath,
+        mode: "source",
+        buffers: {
+          [narrationPath]: { content: narrationJson, saved: narrationJson, version: "1", source: "disk" }
+        }
+      })}
+      onChat={vi.fn()}
+    />);
+    expect(cleanEditingHtml).toContain("当前已保存");
+    expect(cleanEditingHtml).toMatch(/class="oh-story-save"[^>]*disabled=""[^>]*>已保存<\/button>/u);
+
+    const dirtyEditingHtml = renderToStaticMarkup(<VideoDocuments
+      project={narrationProject}
+      editor={makeEditor({
+        selected: narrationPath,
+        mode: "source",
+        buffers: {
+          [narrationPath]: {
+            content: JSON.stringify([{ start: 0, end: 5, narration: "修改后的解说" }]),
+            saved: narrationJson,
+            version: "1",
+            source: "human"
+          }
+        }
+      })}
+      onChat={vi.fn()}
+    />);
+    expect(dirtyEditingHtml).toContain("改稿草稿 · 尚未保存");
+    expect(dirtyEditingHtml).toMatch(/class="oh-story-save"[^>]*data-dirty="true"[^>]*>保存文稿<\/button>/u);
   });
 
   it("displays fileReadError with alert role and retry button instead of infinite loading", () => {
@@ -188,6 +252,90 @@ describe("VideoDocuments", () => {
       justSaved
       onChat={vi.fn()}
     />);
-    expect(savedHtml).toContain("✓ 已保存");
+    expect(savedHtml).toMatch(/<svg[^>]*>.*<\/svg>已保存<\/span>/u);
+  });
+
+  it("merges emotional_start/end into 情绪弧线, separates compact vs full-span cards, and drops redundant footnotes/source folds", () => {
+    const planPath = "video-recaps/ep1/work/recap_story_plan.json";
+    const planJson = JSON.stringify({
+      viewer_promise: "两秒看懂一次选择为什么改变结局",
+      pov: "跟随做出选择的人",
+      dramatic_question: "他会为这个决定付出什么？",
+      emotional_start: "犹豫",
+      emotional_end: "确认",
+      ending_aftertaste: "选择留下回响"
+    });
+    expect(readableJson(planJson)).toEqual([
+      { label: "观众会看到什么", text: "两秒看懂一次选择为什么改变结局", compact: true },
+      { label: "从谁的视角讲", text: "跟随做出选择的人", compact: true },
+      { label: "让人想看下去的疑问", text: "他会为这个决定付出什么？", compact: true },
+      { label: "情绪弧线", text: "犹豫 → 确认", compact: true },
+      { label: "留下的余味", text: "选择留下回响", compact: true }
+    ]);
+
+    expect(readableJson(JSON.stringify({ emotional_start: "紧张" }))).toEqual([
+      { label: "开场情绪", text: "紧张", compact: true }
+    ]);
+    expect(readableJson(JSON.stringify({ emotional_end: "释然" }))).toEqual([
+      { label: "结尾情绪", text: "释然", compact: true }
+    ]);
+
+    const longSpine = "主人公在雨夜收到一封未署名的旧信，顺着信中线索回溯十年前的抉择，最终在天亮前完成了与过去的和解。";
+    expect(readableJson(JSON.stringify({ narrative_spine: longSpine }))).toEqual([
+      { label: "叙事主线", text: longSpine, compact: false }
+    ]);
+
+    const planProject: VideoProject = {
+      ...project,
+      artifacts: [
+        { path: planPath, version: "1", label: "故事与表达", kind: "plan" },
+        ...project.artifacts
+      ]
+    };
+    const html = renderToStaticMarkup(<VideoDocuments
+      project={planProject}
+      editor={makeEditor({
+        selected: planPath,
+        buffers: {
+          [planPath]: { content: planJson, saved: planJson, version: "1", source: "disk" }
+        }
+      })}
+      onChat={vi.fn()}
+    />);
+    expect(html).toContain('class="oh-video-readable-plan"');
+    expect(html).toContain("<h3>情绪弧线</h3><p>犹豫 → 确认</p>");
+    expect(html).not.toContain("开场情绪");
+    expect(html).not.toContain("结尾情绪");
+    expect(html).not.toContain('data-span="full"');
+    expect(html).not.toContain("文稿来源与原文");
+    expect(html).not.toContain("oh-game-document-source");
+    expect(html).not.toContain("文稿修改后需要继续制作");
+
+    const sourceDirtyHtml = renderToStaticMarkup(<VideoDocuments
+      project={planProject}
+      editor={makeEditor({
+        selected: planPath,
+        mode: "source",
+        buffers: {
+          [planPath]: { content: `${planJson}\n`, saved: planJson, version: "1", source: "human" }
+        }
+      })}
+      onChat={vi.fn()}
+    />);
+    expect(sourceDirtyHtml).not.toContain("oh-video-document-note");
+    expect(sourceDirtyHtml).not.toContain("文稿修改后需要继续制作");
+    expect(sourceDirtyHtml).not.toContain("oh-game-document-source");
+
+    const longHtml = renderToStaticMarkup(<VideoDocuments
+      project={planProject}
+      editor={makeEditor({
+        selected: planPath,
+        buffers: {
+          [planPath]: { content: JSON.stringify({ narrative_spine: longSpine }), saved: "{}", version: "1", source: "disk" }
+        }
+      })}
+      onChat={vi.fn()}
+    />);
+    expect(longHtml).toContain('data-span="full"');
   });
 });

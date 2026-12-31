@@ -1,8 +1,17 @@
-import { readFile, stat } from "node:fs/promises";
-import { resolve } from "node:path";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { renderSkillContent } from "@deepseek-ai/dsh-skill";
 import { describe, expect, it } from "vitest";
-import { createDramaSkillProvider, createNovelToGameSkillProvider, createOhStorySkillProvider, createVideoRecapSkillProvider, parseBundledSkill } from "../src/skill-provider.js";
+import {
+  createDramaSkillProvider,
+  createNovelToGameSkillProvider,
+  createOhStorySkillProvider,
+  createVideoRecapSkillProvider,
+  DSH_NATIVE_SKILLS,
+  parseBundledSkill
+} from "../src/skill-provider.js";
+import { markdownSection, REVIEWED_NATIVE_SKILLS, REVIEWED_UPSTREAM_SECTIONS, reviewedUpstreamProblems, sha256 } from "./support/reviewed-upstream.js";
 
 const skillRoot = resolve(import.meta.dirname, "../../knowledge/oh-story/skills");
 const dramaRoot = resolve(import.meta.dirname, "../../knowledge/drama/skills");
@@ -108,6 +117,9 @@ describe("Oh Story bundled skill provider", () => {
     for (const phrase of ["不写正文", "「开一本长篇或接着写」", "「更多（拆书、扫榜、导入旧稿、审稿、封面、发布资料）」"]) {
       expect(route?.content).toContain(phrase);
     }
+    expect(route?.content).toContain("审稿与去味黄金顺序");
+    expect(route?.content).toContain("只诊不改");
+    expect(route?.content).toContain("默认改稿");
     expect(route?.content).not.toContain("灵感库");
     // Oh Story 0.9.2: listing material has its own Skill; 开书 still routes to long-form writing.
     expect(route?.content).toContain("story-publish；只说「开书」");
@@ -133,13 +145,13 @@ describe("Oh Story bundled skill provider", () => {
     const longScan = await provider.get(candidates.find((value) => value.name === "story-long-scan")!, {});
     expect(longScan?.content).toContain("选题决策.md");
     // Oh Story 0.9.0: Phase 1 asks every missing condition at once; 推荐选题 names benchmark books to analyze.
-    for (const phrase of ["缺的一次问齐", "看新书里在冒头的还是成熟\n   大盘", "建议拆的对标书", "趋势写「未比较」"]) {
+    for (const phrase of ["缺的一次问齐", "看新书里在冒头的还是成熟\n   大盘", "建议拆的对标书", "趋势写「未比较」", "榜单分类和标签仅反映平台标注"]) {
       expect(longScan?.content).toContain(phrase);
     }
     expect((await provider.get(candidates.find((value) => value.name === "story-short-scan")!, {}))?.content).toContain("短篇扫榜结论.md");
     const shortScan = await provider.get(candidates.find((value) => value.name === "story-short-scan")!, {});
     expect(shortScan?.content).toContain("可信度：样本多少篇、来自哪几个榜");
-    for (const phrase of ["知乎盐言", "征稿要求.md", "在架数量", "可行性最高写「中」", "优先根据简介判断"]) {
+    for (const phrase of ["知乎盐言", "征稿要求.md", "在架数量", "可行性最高写「中」", "读简介或可用原文", "书名和标签只用来找样本"]) {
       expect(shortScan?.content).toContain(phrase);
     }
     for (const name of ["story-long-analyze", "story-import"]) {
@@ -195,7 +207,7 @@ describe("Oh Story bundled skill provider", () => {
       "Never tell the author that the reviewers are not installed, missing, or outdated, and never tell them to run /story-setup."
     ]) expect(review?.content).toContain(reviewRule);
     // Upstream's solo template (references/solo.md) mentions installing reviewers, which the override above corrects.
-    await expect(readFile(resolve(skillRoot, "story-review/references/solo.md"), "utf8")).resolves.toContain("提示装好审稿助手后跑 `/story-review lean`");
+    await expect(readFile(resolve(skillRoot, "story-review/references/solo.md"), "utf8")).resolves.toContain("提示装好审稿助手后跑 `/story-review`");
   });
 
   it("routes author memory to the writing Skills and packages their current resources", async () => {
@@ -231,19 +243,25 @@ describe("Oh Story bundled skill provider", () => {
     // Oh Story 0.12.0 consolidated expression.md, narrative-focus.md, and story-logic.md into deslop-guide.md.
     await expect(stat(resolve(skillRoot, "story-long-write/references/deslop-guide.md"))).rejects.toMatchObject({ code: "ENOENT" });
     await expect(stat(resolve(skillRoot, "story-short-write/references/deslop-guide.md"))).rejects.toMatchObject({ code: "ENOENT" });
-    for (const name of ["story-deslop", "story-review", "story-setup/references/agent-references"]) {
+    // Oh Story 0.13.3 decouples story-review from surface deslop; deslop-guide.md and banned-words.md
+    // live under story-deslop and agent-references only, while story-review keeps plot/character/consistency rubrics.
+    for (const name of ["story-deslop", "story-setup/references/agent-references"]) {
       const referenceRoot = name.endsWith("agent-references") ? resolve(skillRoot, name) : resolve(skillRoot, name, "references");
       for (const method of ["deslop-guide.md", "banned-words.md", "short-deslop.md"]) {
         await expect(readFile(resolve(referenceRoot, method), "utf8")).resolves.toMatch(/\S/u);
       }
       await expect(stat(resolve(referenceRoot, "anti-ai-writing.md"))).rejects.toMatchObject({ code: "ENOENT" });
     }
+    await expect(stat(resolve(skillRoot, "story-review/references/deslop-guide.md"))).rejects.toMatchObject({ code: "ENOENT" });
+    await expect(stat(resolve(skillRoot, "story-review/references/banned-words.md"))).rejects.toMatchObject({ code: "ENOENT" });
+    await expect(readFile(resolve(skillRoot, "story-review/references/quality-rubric.md"), "utf8")).resolves.toMatch(/\S/u);
     const deslop = await readFile(resolve(skillRoot, "story-deslop/SKILL.md"), "utf8");
-    expect(deslop).toContain("只要求检测时只出诊断、不改正文");
+    expect(deslop).toContain("只要求检测时只出诊断不改稿");
     expect(deslop).toContain("按改稿处理");
     for (const name of ["story-deslop", "story-review"]) {
       const source = await readFile(resolve(skillRoot, name, "SKILL.md"), "utf8");
-      expect(source).toMatch(/只(?:复用|接收)调用方已有(?:的)?(?:作者)?偏好，独立调用不查不记作者记忆/u);
+      expect(source).toMatch(/独立调用不查不记作者记忆/u);
+      expect(source).toMatch(/(?:复用|接收)调用方.*(?:作者)?偏好/u);
     }
   });
 
@@ -255,6 +273,82 @@ describe("Oh Story bundled skill provider", () => {
     const parsed = parseBundledSkill("---\nname: folded-skill\nuser-invocable: false\ndescription: >\n first line\n second line\n---\n# Body\n");
     expect(parsed.description).toBe("first line second line");
     expect(parsed.userInvocable).toBe(false);
+  });
+
+  it("parses frontmatter as YAML, as DSH's own providers do", () => {
+    // A line-based reader kept the doubled quote and dropped nothing; YAML unescapes it.
+    const parsed = parseBundledSkill("---\nname: quoted-skill\ndescription: 'It''s: a \"quoted\" line'\nmetadata: {\"openclaw\": {\"source\": \"x\"}}\n---\n---\n# Body\n");
+    expect(parsed.description).toBe("It's: a \"quoted\" line");
+    expect(parsed.content).toBe("---\n# Body\n");
+    expect(() => parseBundledSkill("---\nname: [unclosed\ndescription: x\n---\n")).toThrow();
+    expect(() => parseBundledSkill("---\n- a list\n---\n")).toThrow(/mapping/u);
+  });
+
+  it("skips a malformed SKILL.md, reports it, and marks the catalog incomplete", async () => {
+    const root = await mkdtemp(join(tmpdir(), "oh-story-skills-"));
+    try {
+      await mkdir(join(root, "good-skill"));
+      await writeFile(join(root, "good-skill/SKILL.md"), "---\nname: good-skill\ndescription: works\n---\n# Good\n");
+      await mkdir(join(root, "bad-skill"));
+      await writeFile(join(root, "bad-skill/SKILL.md"), "---\nname: bad-skill\ndescription: [unclosed\n---\n# Bad\n");
+      const skipped: string[] = [];
+      const provider = createVideoRecapSkillProvider(root, { onSkip: (path) => { skipped.push(path); } });
+      const observation = await provider.list({});
+      expect(Array.isArray(observation)).toBe(false);
+      expect(observation).toMatchObject({ complete: false, candidates: [{ name: "good-skill" }] });
+      expect(skipped).toEqual([join(root, "bad-skill/SKILL.md")]);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("publishes the plugin's own description for every Skill whose body DSH replaces", async () => {
+    const provider = createOhStorySkillProvider(skillRoot);
+    const listed = await provider.list({});
+    if (!Array.isArray(listed)) throw new Error("Expected a complete bundled catalog.");
+    const replaced = Object.keys(DSH_NATIVE_SKILLS).sort();
+    expect(replaced).toEqual(["story", "story-long-scan", "story-setup", "story-short-scan"]);
+    for (const name of replaced) {
+      const native = DSH_NATIVE_SKILLS[name]!;
+      const candidate = listed.find((value) => value.name === name)!;
+      const upstream = parseBundledSkill(await readFile(resolve(skillRoot, name, "SKILL.md"), "utf8")).description;
+      expect(candidate.description, name).toBe(native.description);
+      expect(native.description, name).not.toBe(upstream);
+      expect(Buffer.byteLength(native.description), name).toBeLessThan(Buffer.byteLength(upstream));
+      const loaded = await provider.get(candidate, {});
+      expect(loaded?.description, name).toBe(native.description);
+      expect(loaded?.content.endsWith(native.body), name).toBe(true);
+      // The replaced bodies refuse these; the catalog must not promise them.
+      for (const promise of ["Dashboard", "检查更新", "auth tokens", "CDP (Chrome", "Claude Code", "Antigravity"]) {
+        expect(native.description, `${name}: ${promise}`).not.toContain(promise);
+      }
+    }
+    expect(listed.find((value) => value.name === "story-long-write")?.description)
+      .toBe(parseBundledSkill(await readFile(resolve(skillRoot, "story-long-write/SKILL.md"), "utf8")).description);
+  });
+
+  it("pins the upstream SKILL.md files that DSH_NATIVE_SKILLS replaces, so a sync forces a re-review", async () => {
+    expect(Object.keys(REVIEWED_NATIVE_SKILLS).sort()).toEqual(Object.keys(DSH_NATIVE_SKILLS).map((name) => `${name}/SKILL.md`).sort());
+    for (const [path, pinned] of Object.entries(REVIEWED_NATIVE_SKILLS)) {
+      expect(sha256(await readFile(resolve(skillRoot, path))), `${path} changed upstream: re-review its DSH_NATIVE_SKILLS replacement (body and description), then update REVIEWED_NATIVE_SKILLS`).toBe(pinned);
+    }
+  });
+
+  it("stops an Oh Story sync when upstream text a bridge restates has changed", async () => {
+    const [section] = REVIEWED_UPSTREAM_SECTIONS;
+    const root = await mkdtemp(join(tmpdir(), "oh-story-upstream-"));
+    try {
+      const file = join(root, section!.path);
+      await mkdir(resolve(file, ".."), { recursive: true });
+      expect(await reviewedUpstreamProblems(root)).toEqual([expect.stringContaining("no longer has")]);
+      // The pin covers the section only: edits elsewhere in the template do not need a review.
+      const reviewed = "# 模板\n\n" + "## 与作者协作\n\n- 规则一\n\n## 其他\n\n正文\n";
+      expect(markdownSection(reviewed, section!.heading)).toBe("## 与作者协作\n\n- 规则一");
+      await writeFile(file, reviewed);
+      expect(await reviewedUpstreamProblems(root)).toEqual([expect.stringContaining("changed upstream")]);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 
   it("rejects candidate paths outside the packaged skill root", async () => {
@@ -353,7 +447,7 @@ describe("Drama Skills bundled provider", () => {
     expect(edit?.content).toContain("complex 画面文字 panels (卡片/系统面板/任务面板/角标)");
     expect(edit?.content).toContain("mixes in the `音效` lines");
     expect(edit?.content).toContain("`- 接镜匹配：无` in the delivery spec turns it off");
-    expect(edit?.content).toContain("ends as render does with whole-film two-pass loudnorm to the declared 交付响度");
+    expect(edit?.content).toContain("ends as render does with whole-film constant-gain loudness normalisation to the declared 交付响度");
     expect(edit?.content).toContain("and only then replaces 剧集/<EP>/制作成果/成片/成片.mp4");
     expect(edit?.content).toContain("Run edit_tool.py verify last, on that delivered file, and report every 未测 item as untested");
     expect(edit?.content).toContain("Static cuts are rendered to the delivery specification");
@@ -361,9 +455,12 @@ describe("Drama Skills bundled provider", () => {
     expect(edit?.content).toContain("The native production sequence accepts video and accepted keyframe images");
     expect(edit?.content).toContain("edit_tool.py check --plan-only can pre-check the cut list on paper");
     expect(edit?.content).toContain("This stage never generates footage");
-    // Drama Skills 0.14.0 adds Kling 4.0 and MAGI-2 video prompt dialect cards.
+    // Drama Skills 0.14.0 adds Kling 4.0 and MAGI-2; 0.14.1 adds HappyWan; 0.14.2 adds Kling 4.5 Preview; 0.14.3 adds Seedance 2.6.
     await expect(readFile(resolve(dramaRoot, "short-drama-video-prompts/references/kling-4.0.md"), "utf8")).resolves.toMatch(/\S/u);
+    await expect(readFile(resolve(dramaRoot, "short-drama-video-prompts/references/kling-4.5-preview.md"), "utf8")).resolves.toMatch(/\S/u);
     await expect(readFile(resolve(dramaRoot, "short-drama-video-prompts/references/magi-2.md"), "utf8")).resolves.toMatch(/\S/u);
+    await expect(readFile(resolve(dramaRoot, "short-drama-video-prompts/references/happywan.md"), "utf8")).resolves.toMatch(/\S/u);
+    await expect(readFile(resolve(dramaRoot, "short-drama-video-prompts/references/seedance-2.6.md"), "utf8")).resolves.toMatch(/\S/u);
   });
 });
 
@@ -388,6 +485,7 @@ describe("NovelToGame bundled provider", () => {
       expect(skill?.content).toContain("run it as a DSH subagent visible in this preset, giving it only the playable entry, the run instructions game-qa allows, and normal player input");
       expect(skill?.content).toContain("game-build's graybox playtest or game-qa's first-round blind playtest");
       expect(skill?.content).toContain("tell the user in one sentence that they can already play it in the 游戏 tab");
+      expect(skill?.content).toContain("tell the user that the 游戏 tab cannot run that package");
       expect(skill?.resourceBase).toEqual({ kind: "directory", path: resolve(gameRoot, candidate.name) });
     }
     const route = await provider.get(listed.find((candidate) => candidate.name === "novel-to-game")!, {});
@@ -410,23 +508,30 @@ describe("video-recap bundled provider", () => {
     // video-recap 0.7.0 merges the six production Skills into one self-contained Skill.
     expect(listed.map((candidate) => candidate.name)).toEqual(["video-recap", "video-reference"]);
     expect(listed.every((candidate) => candidate.invocation.userInvocable)).toBe(true);
-    // The bridge excludes 0.8.0's standalone dashboard.py + assets/dashboard.html because DSH owns the 视频 tab.
+    // video-recap 0.10.0 removed the dashboard and resource library; 1.0.0 replaced long-form.md and
+    // editorial-craft.md with four playbooks and shared craft notes, and added the 1.x atomic CLIs.
     await expect(stat(resolve(videoRoot, "video-recap/scripts/dashboard.py"))).rejects.toThrow();
-    await expect(stat(resolve(videoRoot, "video-recap/assets/dashboard.html"))).rejects.toThrow();
-    await expect(stat(resolve(videoRoot, "video-recap/scripts/library.py"))).resolves.toBeDefined();
-    await expect(stat(resolve(videoRoot, "video-recap/scripts/plan.py"))).resolves.toBeDefined();
-    await expect(stat(resolve(videoRoot, "video-recap/references/long-form.md"))).resolves.toBeDefined();
+    await expect(stat(resolve(videoRoot, "video-recap/scripts/library.py"))).rejects.toThrow();
+    for (const script of ["plan.py", "tighten.py", "separate.py", "beats.py", "reframe.py"]) {
+      await expect(stat(resolve(videoRoot, `video-recap/scripts/${script}`))).resolves.toBeDefined();
+    }
+    for (const playbook of ["montage-short", "dialogue-fastcut", "commentary-short", "long-form-recap"]) {
+      await expect(stat(resolve(videoRoot, `video-recap/references/playbooks/${playbook}.md`))).resolves.toBeDefined();
+    }
     for (const candidate of listed) {
       const skill = await provider.get(candidate, {});
       expect(skill?.content).toContain("The Video Studio is a preview and artifact surface");
       expect(skill?.content).toContain("video-recaps/<project>/");
       expect(skill?.content).toContain("on-demand video-reference Skill (analyze_reference.py)");
-      expect(skill?.content).toContain("plan.py");
-      expect(skill?.content).toContain("references/long-form.md");
+      expect(skill?.content).toContain("four playbooks under references/playbooks/");
+      expect(skill?.content).toContain("plan.py, tighten.py, separate.py, beats.py, reframe.py");
       expect(skill?.content).toContain("timeline.json v3 and check.json v1");
+      expect(skill?.content).toContain("probe.py --preflight --format <playbook>");
+      expect(skill?.content).toContain("never start a web server to serve it");
+      expect(skill?.content).toContain("only when BRIEF.md authorizes network access and the user approves");
       expect(skill?.content).toContain("review_hints[]");
       expect(skill?.content).toContain("BRIEF.md, MEDIA_NOTES.md, EDIT_PLAN.md, PROMO.md");
-      expect(skill?.content).toContain("upstream's dashboard.py and assets/dashboard.html are not bundled");
+      expect(skill?.content).toContain("video-recap 1.x ships no dashboard or resource library");
       expect(skill?.content).toContain("ASR_API_KEY, FISH_API_KEY, FISH_AUDIO_API_KEY, OPENAI_API_KEY");
       expect(skill?.content).toContain("meta.voice.consent");
       expect(skill?.resourceBase).toEqual({ kind: "directory", path: resolve(videoRoot, candidate.name) });

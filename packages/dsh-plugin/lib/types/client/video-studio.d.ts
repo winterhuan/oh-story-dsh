@@ -1,13 +1,16 @@
-import type { VideoNarrativeProjection, VideoTimeRange } from "../video-narrative.js";
+import type { VideoNarrativeProjection, VideoNarrativeSegment, VideoTimeRange } from "../video-narrative.js";
 import type { VideoPreviewAsset, VideoQualityReviewHint } from "../video-project.js";
 import type { WorkbenchMode } from "./file-activity.js";
-import { type CreativeCanvasState } from "./creative-canvas.js";
+import type { CreativeCanvasState } from "./creative-canvas.js";
 import type { GameDocumentEditor } from "./game-documents.js";
 import type { GameWorkspaceFile } from "./game-workspace-types.js";
 import { type VideoProject, type VideoWorkspaceTab } from "./video-workspace-model.js";
 export type { VideoProject, VideoWorkspaceTab } from "./video-workspace-model.js";
 export type { VideoPreviewAsset, VideoArtifactSummary, VideoQualityCheckSummary, VideoQualityReviewHint } from "../video-project.js";
 export { VideoEnvironmentReport, type VideoPreflight } from "./video-environment.js";
+export type EffectiveVideoWorkspaceTab = "preview" | "docs";
+/** Normalize persisted or legacy tab values (`"canvas"` falls back cleanly to `"preview"`). */
+export declare function resolveVideoTab(tab: VideoWorkspaceTab): EffectiveVideoWorkspaceTab;
 /** Observe a studio container width via ResizeObserver and emit `narrow` (`<= 800px`). */
 export declare function observeStudioNarrow(element: {
     readonly clientWidth: number;
@@ -60,6 +63,52 @@ export declare function mapPreviewSwitchTime(input: {
     readonly time: number;
     readonly mapped: boolean;
 };
+export interface VideoTimelineBlock {
+    readonly key: string;
+    readonly segment: VideoNarrativeSegment;
+    readonly kind: VideoNarrativeSegment["kind"];
+    readonly label: string;
+    readonly tooltip: string;
+    readonly start: number;
+    readonly end: number;
+    readonly leftPercent: number;
+    readonly widthPercent: number;
+    readonly tight: boolean;
+    readonly interactive: boolean;
+    readonly active: boolean;
+}
+export interface VideoTimelineRailModel {
+    readonly blocks: readonly VideoTimelineBlock[];
+    readonly totalDuration: number;
+    readonly narrationCount: number;
+    readonly originalCount: number;
+    readonly playheadPercent: number;
+}
+/**
+ * Compute proportional timeline blocks and playhead geometry for `VideoTimelineRail`.
+ * Falls back to the max segment end time when `duration === 0` before video metadata loads.
+ */
+export declare function videoTimelineRailModel(input: {
+    readonly segments: readonly VideoNarrativeSegment[];
+    readonly role: VideoPreviewAsset["role"];
+    readonly duration: number;
+    readonly currentTime: number;
+    readonly selectedId?: string | undefined;
+    readonly draftContent?: string | undefined;
+    readonly resolveSourceSpan?: ((segment: VideoNarrativeSegment) => VideoTimeRange | undefined) | undefined;
+    readonly canSeekSegment?: ((segment: VideoNarrativeSegment) => boolean) | undefined;
+}): VideoTimelineRailModel;
+export declare function VideoTimelineRail({ segments, role, duration, currentTime, selectedId, draftContent, resolveSourceSpan, canSeekSegment, onSelectSegment }: {
+    readonly segments: readonly VideoNarrativeSegment[];
+    readonly role: VideoPreviewAsset["role"];
+    readonly duration: number;
+    readonly currentTime: number;
+    readonly selectedId?: string | undefined;
+    readonly draftContent?: string | undefined;
+    readonly resolveSourceSpan?: ((segment: VideoNarrativeSegment) => VideoTimeRange | undefined) | undefined;
+    readonly canSeekSegment?: ((segment: VideoNarrativeSegment) => boolean) | undefined;
+    readonly onSelectSegment: (segment: VideoNarrativeSegment) => void;
+}): import("react/jsx-runtime").JSX.Element | null;
 export interface VideoQcMarker {
     readonly key: string;
     readonly hint: VideoQualityReviewHint;
@@ -101,7 +150,6 @@ export interface VideoStudioProps {
     readonly tab: VideoWorkspaceTab;
     readonly hidden: boolean;
     readonly paneId: string;
-    readonly labelledBy: string;
     readonly onProject: (id: string) => void;
     readonly onTab: (tab: VideoWorkspaceTab) => void;
     readonly onWorkbench: (mode: WorkbenchMode) => void;
@@ -112,8 +160,8 @@ export interface VideoStudioProps {
     readonly onChatOpen: (visible: boolean) => void;
     readonly onContinueInChat: (prompt: string) => void;
     readonly editor: GameDocumentEditor;
-    readonly canvasByProject: Readonly<Record<string, CreativeCanvasState>>;
-    readonly onCanvasChange: (id: string, value: CreativeCanvasState) => void;
+    readonly canvasByProject?: Readonly<Record<string, CreativeCanvasState>> | undefined;
+    readonly onCanvasChange?: ((id: string, value: CreativeCanvasState) => void) | undefined;
     readonly onRefresh?: (() => void) | undefined;
     readonly onCreateProject?: (() => void) | undefined;
     readonly fileReadError?: string | null | undefined;
@@ -124,4 +172,14 @@ export interface VideoStudioProps {
     readonly justSaved?: boolean | undefined;
 }
 export declare function VideoStudio(props: VideoStudioProps): import("react/jsx-runtime").JSX.Element;
+export interface LoadedPreview {
+    readonly asset: VideoPreviewAsset;
+    readonly narrative?: VideoNarrativeProjection | undefined;
+    readonly narrationPath?: string | undefined;
+    readonly narrationVersion?: string | undefined;
+    readonly timelinePath?: string | undefined;
+    readonly timelineVersion?: string | undefined;
+}
+/** Whether narration or timeline files changed since `loaded` was snapshotted. */
+export declare function hasNarrativeVersionChanged(loaded: Pick<LoadedPreview, "narrationPath" | "narrationVersion" | "timelinePath" | "timelineVersion"> | undefined, project: Pick<VideoProject, "narrationPath" | "narrationVersion" | "timelinePath" | "timelineVersion">): boolean;
 //# sourceMappingURL=video-studio.d.ts.map

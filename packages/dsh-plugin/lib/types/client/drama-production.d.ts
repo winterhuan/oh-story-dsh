@@ -1,4 +1,4 @@
-export type DramaProductionSection = "shots" | "assets" | "tasks" | "sequence" | "canvas";
+export type DramaProductionSection = "overview" | "shots" | "assets" | "tasks" | "sequence" | "canvas";
 export type DramaAssetKind = "character" | "scene" | "prop" | "state" | "unknown";
 export declare const PRODUCTION_PROTOCOL_VERSION = "short-drama/v1";
 export interface DramaProductionDiagnostic {
@@ -100,6 +100,15 @@ export interface DramaEpisodeProduction {
     readonly diagnostics: readonly DramaProductionDiagnostic[];
 }
 export declare function episodeDirectoryForPath(path: string | undefined): string | undefined;
+/**
+ * The document 文稿 shows for an episode while a file of another episode is still selected: the same
+ * document of this episode, else its screenplay, else its first text file. Undefined keeps the
+ * selection, which already belongs to this episode or to the whole project.
+ */
+export declare function episodeDocumentToReveal(files: readonly {
+    readonly path: string;
+    readonly kind: string;
+}[], directory: string | undefined, selected: string | undefined): string | undefined;
 export declare function isCreatorDocumentPath(path: string): boolean;
 export declare function creatorDocumentPaths(files: readonly {
     readonly path: string;
@@ -122,5 +131,74 @@ export declare function productionCompleteness(shot: DramaShot): {
     readonly complete: boolean;
 };
 export declare function sourceSceneIds(source: string | undefined): string[];
+export interface DramaScreenplayScene {
+    readonly id: string;
+    readonly shortId: string;
+    readonly heading: string;
+    readonly place: string;
+    readonly space?: string | undefined;
+    readonly time?: string | undefined;
+    readonly dialogueCount: number;
+    readonly path: string;
+    readonly offset: number;
+}
+export interface DramaCutSubtitle {
+    readonly startSeconds: number;
+    readonly endSeconds: number;
+    readonly text: string;
+}
+export interface DramaCutScreenText {
+    readonly startSeconds: number;
+    readonly endSeconds: number;
+    readonly text: string;
+}
+export interface DramaCutAudioCue {
+    readonly kind: "sfx" | "voice" | "bgm";
+    readonly startSeconds: number;
+    readonly endSeconds?: number | undefined;
+    readonly label: string;
+}
+export interface DramaCutItem {
+    readonly id: string;
+    readonly index: number;
+    readonly label: string;
+    readonly title: string;
+    readonly sourceId?: string | undefined;
+    readonly sourcePath?: string | undefined;
+    readonly inSeconds: number;
+    readonly outSeconds: number;
+    readonly startSeconds: number;
+    readonly durationSeconds: number;
+    readonly sound?: string | undefined;
+    readonly subtitles: readonly DramaCutSubtitle[];
+    readonly screenTexts: readonly DramaCutScreenText[];
+    readonly audioCues: readonly DramaCutAudioCue[];
+}
+export interface DramaCutList {
+    readonly path: string;
+    readonly targetSeconds?: number | undefined;
+    readonly aspectSpec?: string | undefined;
+    readonly loudness?: string | undefined;
+    readonly totalSeconds: number;
+    readonly cuts: readonly DramaCutItem[];
+}
+export type EpisodeAssetEntry = {
+    readonly kind: "prompt";
+    readonly asset: DramaAsset;
+    readonly visual?: DramaVisualAsset | undefined;
+} | {
+    readonly kind: "visual";
+    readonly asset: DramaVisualAsset;
+};
+export declare function normalizeAssetTitle(title: string): string;
+/**
+ * Merge IMG-* image prompt entries with VISUAL-* setting entries without duplicating
+ * the same character, location, or prop (e.g. `江晨角色板` + `江晨`).
+ */
+export declare function deduplicateEpisodeAssets(production: DramaEpisodeProduction): EpisodeAssetEntry[];
+export declare function parseEpisodeTitle(documents: Readonly<Record<string, string>> | undefined, episodeDirectory: string): string;
+export declare function parseEpisodeAspect(documents: Readonly<Record<string, string>> | undefined, episodeDirectory: string): "wide" | "tall";
+export declare function parseScreenplayScenes(path: string, content: string): DramaScreenplayScene[];
+export declare function parseCutList(path: string, content: string): DramaCutList | undefined;
 export declare function targetDisplayName(production: DramaEpisodeProduction | undefined, id: string, documents?: Readonly<Record<string, string>>): string;
 //# sourceMappingURL=drama-production.d.ts.map

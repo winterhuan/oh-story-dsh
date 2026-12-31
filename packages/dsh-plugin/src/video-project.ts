@@ -201,9 +201,20 @@ const REVIEW_HINT_LABELS: Readonly<Record<string, string>> = {
   edge_speech_truncation: "切点人声截断",
   narration_bed_audio_leak: "旁白底噪残留",
   flash_sliver: "极短闪帧",
+  rendered_flash: "成片切点闪帧",
+  rendered_cut_offset: "成片切点偏移",
+  residual_cut_bleed: "切点残帧串入",
+  dark_head_frames: "片头偏暗帧",
+  dark_tail_frames: "片尾偏暗帧",
+  unfocused_portrait_cover: "竖屏裁切未设焦点",
+  same_source_framing_jump: "同源镜头景别跳变",
+  promo_quote_mismatch: "宣发金句未对齐",
+  promo_timestamp_out_of_range: "宣发时间戳越界",
   subtitle_overlap: "字幕重叠",
+  subtitle_exceeds_two_lines: "字幕超过两行",
   narration_overlap: "旁白重叠",
-  subtitle_past_video_end: "字幕超出片尾"
+  subtitle_past_video_end: "字幕超出片尾",
+  audio_qa_ready: "听审音频已就绪"
 };
 
 export function videoProjectRoot(path: string): string | undefined {
@@ -544,13 +555,32 @@ export function summarizeVideoProject(
     nextArtifact = cutMode ? "clip_plan.json" : "narration.json";
   }
 
+  // Two subtitle files can share a name in different folders (a draft and the burned-in copy);
+  // their labels then name as many parent folders as it takes to tell them apart, so the list
+  // never shows two identical entries.
+  const subtitlePathsByName = new Map<string, string[]>();
+  for (const file of projectFiles) {
+    const name = file.path.split("/").at(-1) ?? "";
+    if (!SUBTITLE_EXTENSIONS.has(extname(name).toLocaleLowerCase())) continue;
+    subtitlePathsByName.set(name, [...(subtitlePathsByName.get(name) ?? []), file.path]);
+  }
+  const subtitleName = (path: string, name: string): string => {
+    const siblings = (subtitlePathsByName.get(name) ?? []).filter((other) => other !== path);
+    if (siblings.length === 0) return name;
+    const segments = path.split("/");
+    for (let depth = 2; depth < segments.length; depth += 1) {
+      const suffix = segments.slice(-depth).join("/");
+      if (siblings.every((other) => other !== suffix && !other.endsWith(`/${suffix}`))) return suffix;
+    }
+    return path;
+  };
   const artifacts = projectFiles.flatMap((file): VideoArtifactSummary[] => {
     const name = file.path.split("/").at(-1) ?? "";
     const meta = ARTIFACT_META[name];
     if (meta !== undefined) return [{ ...meta, path: file.path, version: file.version }];
     const extension = extname(name).toLocaleLowerCase();
-    if (extension === ".srt") return [{ label: `SRT 字幕（${name}）`, kind: "subtitle", path: file.path, version: file.version }];
-    if (extension === ".ass") return [{ label: `ASS 字幕（${name}）`, kind: "subtitle", path: file.path, version: file.version }];
+    if (extension === ".srt") return [{ label: `SRT 字幕（${subtitleName(file.path, name)}）`, kind: "subtitle", path: file.path, version: file.version }];
+    if (extension === ".ass") return [{ label: `ASS 字幕（${subtitleName(file.path, name)}）`, kind: "subtitle", path: file.path, version: file.version }];
     return [];
   }).sort((left, right) => left.path.localeCompare(right.path, "zh-Hans-CN"));
 
